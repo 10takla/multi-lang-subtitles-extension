@@ -571,20 +571,23 @@
     }
 
     // Move-lock toggle button (ai_instrs/_.md:11)
-    if (lockDragBtn) {
-      const updateLockUI = () => {
-        const isLocked = Boolean(SC.state.moveLocked);
+    const updateLockUI = () => {
+      const isLocked = Boolean(SC.state.moveLocked);
+      if (lockDragBtn) {
         lockDragBtn.textContent = isLocked ? '🔒' : '🔓';
         lockDragBtn.title = isLocked
           ? 'Блокировка перемещения: Вкл (по умолчанию)'
           : 'Блокировка перемещения: Выкл';
         lockDragBtn.classList.toggle('active', isLocked);
-        if (SC.overlayEl) {
-          SC.overlayEl.classList.toggle('sc-locked', isLocked);
-        }
-      };
-      updateLockUI();
+        lockDragBtn.setAttribute('aria-pressed', String(isLocked));
+      }
+      if (SC.overlayEl) {
+        SC.overlayEl.classList.toggle('sc-locked', isLocked);
+      }
+    };
+    updateLockUI();
 
+    if (lockDragBtn) {
       lockDragBtn.addEventListener('click', () => {
         SC.state.moveLocked = !SC.state.moveLocked;
         updateLockUI();
@@ -602,10 +605,7 @@
         langTagsBtn.title = `Тег языка перед субтитрами на видео: ${enabled ? 'Вкл' : 'Выкл'}`;
       }
       if (autoScrollBtn) autoScrollBtn.classList.toggle('active', Boolean(SC.state.autoScroll));
-      if (lockDragBtn) {
-        lockDragBtn.classList.toggle('active', Boolean(SC.state.moveLocked));
-        lockDragBtn.title = `Блокировка перемещения: ${SC.state.moveLocked ? 'Вкл' : 'Выкл'}`;
-      }
+      updateLockUI();
     };
     SC.syncSettingsControls();
 
