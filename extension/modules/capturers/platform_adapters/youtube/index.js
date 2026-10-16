@@ -248,6 +248,18 @@
     }
   };
 
+  // Overlapping captions must advance as soon as the newer cue starts.
+  function findYouTubeCueAtTime(cues, time) {
+    let match = null;
+    for (const cue of cues || []) {
+      if (time >= cue.start && time < cue.end && cue.text?.trim() &&
+          (!match || cue.start >= match.start)) {
+        match = cue;
+      }
+    }
+    return match;
+  }
+
   function activateYouTubeCues(trackId, cues) {
     const firstTrack = SC.state?.languages?.find(item =>
       (item.mode === 'track' || item.type === 'source') && (item.trackId || item.lang));
@@ -314,7 +326,7 @@
             SC.state.lines.forEach(l => {
               if (!l.trackTexts) l.trackTexts = {};
               if (!l.trackTexts[tId]) {
-                const match = cues.find(c => l.rawTime >= c.start && l.rawTime <= c.end);
+                const match = findYouTubeCueAtTime(cues, l.rawTime);
                 if (match) l.trackTexts[tId] = match.text;
               }
             });
@@ -358,7 +370,7 @@
   SC.getYouTubeTrackTextAtTime = function(trackId, time) {
     const cues = SC.ytTrackCues.get(trackId);
     if (cues && cues.length > 0) {
-      const match = cues.find(c => time >= c.start - 0.05 && time <= c.end + 0.05);
+      const match = findYouTubeCueAtTime(cues, time);
       if (match && match.text) {
         const cleaned = SC.cleanText ? SC.cleanText(match.text) : match.text.trim();
         return cleaned || null;
@@ -372,7 +384,7 @@
    */
   SC.getYouTubeActiveCueAtTime = function(time) {
     if (!SC.ytActiveCues || SC.ytActiveCues.length === 0) return null;
-    const match = SC.ytActiveCues.find(c => time >= c.start && time <= c.end);
+    const match = findYouTubeCueAtTime(SC.ytActiveCues, time);
     if (match && match.text && match.text.trim()) {
       return { text: match.text.trim(), start: match.start, end: match.end };
     }
