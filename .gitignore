@@ -1,1 +1,3 @@
 /build
+/.android-tools/cache/
+/.android-tools/devices.json

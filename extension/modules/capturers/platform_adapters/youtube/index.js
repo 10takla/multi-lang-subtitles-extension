@@ -291,7 +291,7 @@
           SC.initYouTubeBridge();
           rawBody = await fetchTrackInPage(track);
         } else {
-          const url = new URL(track.baseUrl);
+          const url = new URL(track.baseUrl, location.href);
           url.searchParams.set('fmt', 'json3');
           const response = await fetch(url.href);
           if (!response.ok) throw new Error(`Timed text request failed: ${response.status}`);

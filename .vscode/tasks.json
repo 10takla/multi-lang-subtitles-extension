@@ -3,8 +3,10 @@
   "tasks": [
     {
       "label": "Watch & Build Extension Zip",
-      "type": "shell",
-      "command": "node scripts/pack.js --watch",
+      "type": "process",
+      "command": "node",
+      "args": ["scripts/pack.js", "--watch"],
+      "options": { "cwd": "${workspaceFolder}" },
       "isBackground": true,
       "group": {
         "kind": "build",
@@ -27,6 +29,16 @@
         "reveal": "always",
         "panel": "shared"
       }
+    },
+    {
+      "label": "Запуск расширения на Android",
+      "type": "process",
+      "command": "node",
+      "args": ["scripts/run-android.js"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "runOptions": { "instanceLimit": 1 },
+      "presentation": { "reveal": "always", "panel": "dedicated" }
     }
   ]
 }

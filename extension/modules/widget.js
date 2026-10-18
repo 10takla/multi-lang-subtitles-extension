@@ -184,7 +184,7 @@
     const baseStyle = document.createElement('style');
     baseStyle.textContent = `
       :host, #subtitles-capturer-host { position: fixed; z-index: 2147483647; pointer-events: none; }
-      :host(.sc-video-layer) { position: absolute !important; display: block !important; overflow: clip !important; z-index: 60 !important; pointer-events: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; }
+      :host(.sc-video-layer) { position: absolute !important; display: block !important; overflow: clip !important; z-index: var(--sc-layer-z, 60) !important; pointer-events: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; }
       .sc-hidden { display: none !important; }
       .sc-video-badge-btn {
         position: fixed !important;

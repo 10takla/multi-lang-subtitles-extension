@@ -43,7 +43,7 @@
   async function loadTrack(request) {
     const track = getTracks()?.find(item => item.baseUrl === request.baseUrl);
     if (!track) throw new Error('YouTube track no longer belongs to this video');
-    const url = new URL(track.baseUrl);
+    const url = new URL(track.baseUrl, location.href);
     if (url.protocol !== 'https:' || !/(^|\.)youtube\.com$/.test(url.hostname) || url.pathname !== '/api/timedtext') {
       throw new Error('Invalid YouTube caption URL');
     }

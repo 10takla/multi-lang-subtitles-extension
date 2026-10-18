@@ -318,7 +318,13 @@
 
   SC.syncVideoLayer = function(host, video) {
     if (!host || !video.parentNode) return;
-    if (host.parentNode !== video.parentNode) video.parentNode.appendChild(host);
+    const mobile = SC.isMobilePanel?.();
+    // Mobile YouTube's touch controls are siblings of movie_player, outside its stacking context.
+    const player = mobile ? video.closest('#player-container-id') || video.closest('#movie_player, .html5-video-player') : null;
+    const parent = player || video.parentNode;
+    if (host.parentNode !== parent) parent.appendChild(host);
+    host.style.setProperty('--sc-layer-z', mobile ? '2147483646' : '60');
+    host.style.removeProperty('z-index');
     host.classList.add('sc-video-layer');
     const rect = SC.getVideoBoundingClientRect ? SC.getVideoBoundingClientRect(video) : video.getBoundingClientRect();
     SC.setVideoElementPosition(host, rect.left, rect.top);
