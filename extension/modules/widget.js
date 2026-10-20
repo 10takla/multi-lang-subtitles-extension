@@ -540,16 +540,17 @@
     const lockDragBtn = shadow.getElementById('sc-btn-lock-drag');
     const headerEl = shadow.getElementById('sc-header');
 
+    const updateToggleUI = () => {
+      if (!toggleSubtitles) return;
+      const isEnabled = SC.state.subtitlesEnabled !== false;
+      toggleSubtitles.checked = isEnabled;
+      if (toggleLabel) toggleLabel.textContent = isEnabled ? 'Вкл' : 'Выкл';
+      if (toggleWrap) {
+        toggleWrap.title = isEnabled ? 'Субтитры: Вкл' : 'Субтитры: Выкл';
+        toggleWrap.classList.toggle('sc-disabled', !isEnabled);
+      }
+    };
     if (toggleSubtitles) {
-      const updateToggleUI = () => {
-        const isEnabled = SC.state.subtitlesEnabled !== false;
-        toggleSubtitles.checked = isEnabled;
-        if (toggleLabel) toggleLabel.textContent = isEnabled ? 'Вкл' : 'Выкл';
-        if (toggleWrap) {
-          toggleWrap.title = isEnabled ? 'Субтитры: Вкл' : 'Субтитры: Выкл';
-          toggleWrap.classList.toggle('sc-disabled', !isEnabled);
-        }
-      };
       updateToggleUI();
 
       toggleSubtitles.addEventListener('change', () => {
@@ -562,6 +563,7 @@
         } else {
           if (SC.overlayEl) SC.overlayEl.classList.add('sc-hidden');
         }
+        if (SC.autoSaveSiteSettings) SC.autoSaveSiteSettings();
       });
 
       if (toggleWrap) {
@@ -598,6 +600,7 @@
     }
 
     SC.syncSettingsControls = function () {
+      updateToggleUI();
       if (langTagsBtn) {
         const enabled = Boolean(SC.state.showLanguageTags);
         langTagsBtn.classList.toggle('active', enabled);

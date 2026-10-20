@@ -9,7 +9,7 @@
  * - Каждое изменение автоматически сохраняется в локальные настройки сайта.
  * - Применение выбранного пресета к текущему сайту с автосохранением локальных настроек.
  * - Для отсутствующих значений локальных настроек используется пресет «По умолчанию».
- * - Состояние вкл/выкл субтитров (subtitlesEnabled) строго исключено из настроек.
+ * - Состояние вкл/выкл субтитров (subtitlesEnabled) сохраняется только в настройках сайта.
  */
 
 (() => {
@@ -64,12 +64,13 @@
 
   /**
    * Extracts saveable settings payload from SC.state.
-   * STRICT CONSTRAINT: Excludes subtitlesEnabled (ai_instrs/Описание расширения.md:48-49).
+   * Includes subtitlesEnabled only in the local site payload, never in presets.
    * Requirement: ai_instrs/Описание расширения.md:43: "Сохраняй в пресеты все настройки суб-списка, кроме выбора дорожки субтитров (включая источник перевода): он принадлежит текущему видео."
    */
   SC.exportConfigurableSettings = function (isPreset = false) {
     const s = SC.state || {};
     return {
+      ...(!isPreset ? { subtitlesEnabled: s.subtitlesEnabled === true } : {}),
       fontSize: typeof s.fontSize === 'number' ? s.fontSize : 13,
       overlayPosX: typeof s.overlayPosX === 'number' ? s.overlayPosX : 50,
       overlayPosY: typeof s.overlayPosY === 'number' ? s.overlayPosY : 90,
@@ -190,7 +191,7 @@
   }
 
   /**
-   * Applies loaded settings onto SC.state without overwriting subtitlesEnabled.
+   * Restores subtitlesEnabled from the site only; new sites start with subtitles off.
    * Requirement: ai_instrs/Описание расширения.md:46 "Применяй локальные настройки сайта, а для отсутствующих значений используй пресет «По умолчанию»."
    */
   function mergeSettingsInPlace(target, values) {
@@ -213,6 +214,8 @@
       : SC.getBuiltInDefaultSettings();
     const site = siteSettings && typeof siteSettings === 'object' ? siteSettings : {};
     const merged = deepMerge(base, site);
+    const wasSubtitlesEnabled = s.subtitlesEnabled;
+    s.subtitlesEnabled = typeof site.subtitlesEnabled === 'boolean' ? site.subtitlesEnabled : false;
 
     if (typeof merged.fontSize === 'number') s.fontSize = merged.fontSize;
     if (typeof merged.overlayPosX === 'number') s.overlayPosX = merged.overlayPosX;
@@ -232,6 +235,7 @@
         return mergeSettingsInPlace(item, { ...l, visible: l.visible !== false });
       });
     }
+    if (wasSubtitlesEnabled !== s.subtitlesEnabled && SC.syncTranslationActivity) SC.syncTranslationActivity();
     // Refresh UI components
     if (SC.syncSettingsControls) SC.syncSettingsControls();
     if (SC.syncPositionSliders) SC.syncPositionSliders();
@@ -466,6 +470,8 @@
     }));
 
     const presetSettings = JSON.parse(JSON.stringify(preset.settings));
+    // The switch belongs to the site, even if a legacy preset contains this field.
+    presetSettings.subtitlesEnabled = SC.state?.subtitlesEnabled === true;
     if (Array.isArray(presetSettings.languages)) {
       presetSettings.languages.forEach((l, idx) => {
         if (curTracks[idx]) {
