@@ -1,5 +1,5 @@
 /**
- * Video Subtitles Capturer - Style Panel Module (ai_instrs/_.md:11-26, 44-46)
+ * Video Subtitles Capturer - Style Panel Module (ai_instrs/Описание расширения.md:11-26, 44-46)
  * Manages the embedded accordion panels for global styles and individual language styles.
  */
 
@@ -7,7 +7,7 @@
   window.__SC = window.__SC || {};
   const SC = window.__SC;
 
-  SC.resizeSliderValueInput = function(input) {
+  SC.resizeSliderValueInput = function (input) {
     const canvas = SC._sliderMeasureCanvas || (SC._sliderMeasureCanvas = document.createElement('canvas'));
     const context = canvas.getContext('2d');
     const style = getComputedStyle(input);
@@ -19,7 +19,7 @@
     input.style.width = `${Math.ceil(context.measureText(text).width + extra + 2)}px`;
   };
 
-  SC.bindNumericValue = function(input, { getValue, setValue, getMin, getMax, getPlaceholder = () => '', live = true }) {
+  SC.bindNumericValue = function (input, { getValue, setValue, getMin, getMax, getPlaceholder = () => '', live = true }) {
     input.type = 'text';
     input.inputMode = 'numeric';
     input.classList.add('sc-compact-slider-input');
@@ -55,7 +55,7 @@
     return sync;
   };
 
-  SC.bindSliderValue = function(range, input, getPlaceholder = () => '') {
+  SC.bindSliderValue = function (range, input, getPlaceholder = () => '') {
     const sync = SC.bindNumericValue(input, {
       getValue: () => range.value,
       getMin: () => Number(range.min),
@@ -111,9 +111,9 @@
     observer.observe(panel, { childList: true, subtree: true, characterData: true });
     panel._sliderValueObserver = observer;
   }
-  // Embedded Accordion Panel for individual language subtitle styles (ai_instrs/_.md:44-46)
+  // Embedded Accordion Panel for individual language subtitle styles (ai_instrs/Описание расширения.md:44-46)
   // Only two settings: 'выбор шрифта' and 'подложка текста селекторов' with Inherit or custom value
-  SC.openLangStyleModal = function(item) {
+  SC.openLangStyleModal = function (item) {
     if (!SC.shadowRoot) return;
     const panel = SC.shadowRoot.getElementById('sc-styles-panel');
     if (!panel) return;
@@ -162,7 +162,7 @@
           </div>
         </div>
         <div class="sc-embedded-style-grid">
-          <!-- 1. Шрифт (ai_instrs/_.md:45) -->
+          <!-- 1. Шрифт (ai_instrs/Описание расширения.md:45) -->
           <div class="sc-style-group-title">Шрифт:</div>
           <div class="sc-style-field">
             <label class="sc-style-label">Пресет:</label>
@@ -228,7 +228,7 @@
             </div>
           </div>
 
-          <!-- 2. Подложка строки (ai_instrs/_.md:46, 12-13) -->
+          <!-- 2. Подложка строки (ai_instrs/Описание расширения.md:46, 12-13) -->
           <div class="sc-style-group-header">
             <span class="sc-style-group-title">Подложка строки:</span>
             <select class="sc-lang-select sc-style-select" id="sc-style-bg-mode" style="max-width: 90px; height: 22px;">
@@ -238,7 +238,7 @@
             </select>
           </div>
 
-          <!-- Появляются только если включен (ai_instrs/_.md:12-13) -->
+          <!-- Появляются только если включен (ai_instrs/Описание расширения.md:12-13) -->
           <div class="sc-style-subgroup ${isBgActive ? '' : 'sc-hidden'}" id="sc-style-subgroup-fields">
             <div class="sc-style-field">
               <label class="sc-style-label">Цвет:</label>
@@ -379,7 +379,7 @@
       triggerStyleUpdate();
     });
 
-    // Subgroup visibility when switch is toggled (ai_instrs/_.md:12-13)
+    // Subgroup visibility when switch is toggled (ai_instrs/Описание расширения.md:12-13)
     bgModeSel.addEventListener('change', () => {
       if (bgModeSel.value === 'on') {
         st.bgEnabled = true;
@@ -469,8 +469,8 @@
     panel.querySelector('#sc-style-embed-close').addEventListener('click', closePanel);
   };
 
-  // Embedded Accordion Panel for global subtitle styles (ai_instrs/_.md:11-26)
-  SC.openGlobalStylesModal = function() {
+  // Embedded Accordion Panel for global subtitle styles (ai_instrs/Описание расширения.md:11-26)
+  SC.openGlobalStylesModal = function () {
     if (!SC.shadowRoot) return;
     const panel = SC.shadowRoot.getElementById('sc-styles-panel');
     if (!panel) return;
@@ -503,7 +503,7 @@
           </div>
         </div>
         <div class="sc-embedded-style-grid">
-          <!-- 1. Подложка списка (ai_instrs/_.md:12) -->
+          <!-- 1. Подложка списка (ai_instrs/Описание расширения.md:12) -->
           <div class="sc-style-group-header">
             <span class="sc-style-group-title">Подложка списка:</span>
             <label class="sc-switch">
@@ -512,7 +512,7 @@
             </label>
           </div>
 
-          <!-- Если включен, появляются выбор: цвет, контур, padding (ai_instrs/_.md:12) -->
+          <!-- Если включен, появляются выбор: цвет, контур, padding (ai_instrs/Описание расширения.md:12) -->
           <div class="sc-style-subgroup ${subListBg.enabled ? '' : 'sc-hidden'}" id="sc-gstyle-sublist-fields">
             <div class="sc-style-field">
               <label class="sc-style-label">Цвет:</label>
@@ -535,7 +535,7 @@
             </div>
           </div>
 
-          <!-- 2. Подложка строк (ai_instrs/_.md:13) -->
+          <!-- 2. Подложка строк (ai_instrs/Описание расширения.md:13) -->
           <div class="sc-style-group-header">
             <span class="sc-style-group-title">Подложка строк:</span>
             <label class="sc-switch">
@@ -544,7 +544,7 @@
             </label>
           </div>
 
-          <!-- Если включен, появляются выбор: цвет, контур, padding (ai_instrs/_.md:13) -->
+          <!-- Если включен, появляются выбор: цвет, контур, padding (ai_instrs/Описание расширения.md:13) -->
           <div class="sc-style-subgroup ${selectorBg.enabled ? '' : 'sc-hidden'}" id="sc-gstyle-sel-fields">
             <div class="sc-style-field">
               <label class="sc-style-label">Цвет:</label>
@@ -566,7 +566,7 @@
             </div>
           </div>
 
-          <!-- 3. Геометрия списка (ai_instrs/_.md:14-16) -->
+          <!-- 3. Геометрия списка (ai_instrs/Описание расширения.md:14-16) -->
           <div class="sc-style-group-title">Геометрия:</div>
           <div class="sc-style-field">
             <label class="sc-style-label">Интервал:</label>
@@ -599,7 +599,7 @@
             </div>
           </div>
 
-          <!-- 4. Шрифт (ai_instrs/_.md:17-21) -->
+          <!-- 4. Шрифт (ai_instrs/Описание расширения.md:17-21) -->
           <div class="sc-style-group-title">Шрифт:</div>
           <div class="sc-style-field">
             <label class="sc-style-label">Пресет:</label>
@@ -726,7 +726,7 @@
       if (SC.autoSaveSiteSettings) SC.autoSaveSiteSettings();
     };
 
-    // Subgroup visibility toggles (ai_instrs/_.md:12-13)
+    // Subgroup visibility toggles (ai_instrs/Описание расширения.md:12-13)
     sublistCheck.addEventListener('change', () => {
       sublistFields.classList.toggle('sc-hidden', !sublistCheck.checked);
       applyGlobalChanges();
@@ -745,7 +745,7 @@
 
     gapRange.addEventListener('input', applyGlobalChanges);
 
-    // Block resizing skeleton preview effect (ai_instrs/_.md:15, 25-26)
+    // Block resizing skeleton preview effect (ai_instrs/Описание расширения.md:15, 25-26)
     maxwidthRange.addEventListener('input', () => {
       applyGlobalChanges();
       if (SC.showOverlaySkeleton) SC.showOverlaySkeleton(gStyles.maxWidthPercent);

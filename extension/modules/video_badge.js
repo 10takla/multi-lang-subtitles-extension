@@ -1,5 +1,5 @@
 /**
- * Video Subtitles Capturer - Video Badge Module (ai_instrs/_.md:8, 43)
+ * Video Subtitles Capturer - Video Badge Module (ai_instrs/Описание расширения.md:8, 43)
  * Manages the on-video detector launcher badge button, autohide timers, hover detection,
  * and positioning strictly constrained within the active video detect window.
  */
@@ -13,16 +13,16 @@
   SC.lastMousePos = SC.lastMousePos || { x: -1, y: -1 };
   let autohideGlobalListenersSetup = false;
 
-  // Check whether an icon must remain visible (on pause or when control panel is open, ai_instrs/_.md:43)
-  SC.isIconForcedVisible = function(video) {
+  // Check whether an icon must remain visible (on pause or when control panel is open, ai_instrs/Описание расширения.md:43)
+  SC.isIconForcedVisible = function (video) {
     if (!video) return false;
     if (video.paused || video.ended) return true;
     if (SC.state?.widgetVisible) return true;
     return false;
   };
 
-  // Smoothly show icon (ai_instrs/_.md:43)
-  SC.showVideoIcon = function(video, btn) {
+  // Smoothly show icon (ai_instrs/Описание расширения.md:43)
+  SC.showVideoIcon = function (video, btn) {
     const data = SC.videoIconData?.get(video);
     if (data?.inactivityTimer) {
       clearTimeout(data.inactivityTimer);
@@ -31,8 +31,8 @@
     btn.classList.remove('sc-autohide');
   };
 
-  // Smoothly hide icon with 1s fade-out (ai_instrs/_.md:43)
-  SC.hideVideoIcon = function(video, btn) {
+  // Smoothly hide icon with 1s fade-out (ai_instrs/Описание расширения.md:43)
+  SC.hideVideoIcon = function (video, btn) {
     const data = SC.videoIconData?.get(video);
     if (data?.inactivityTimer) {
       clearTimeout(data.inactivityTimer);
@@ -45,8 +45,8 @@
     btn.classList.add('sc-autohide');
   };
 
-  // Schedule smooth fade-out after 2-3 seconds of cursor inactivity over video (ai_instrs/_.md:43)
-  SC.scheduleInactivityHide = function(video, btn) {
+  // Schedule smooth fade-out after 2-3 seconds of cursor inactivity over video (ai_instrs/Описание расширения.md:43)
+  SC.scheduleInactivityHide = function (video, btn) {
     const data = SC.videoIconData?.get(video);
     if (!data) return;
     if (data.inactivityTimer) {
@@ -67,7 +67,7 @@
   };
 
   // Test whether client coordinates are inside video detect window or over the icon button
-  SC.isCursorInsideVideo = function(video, btn, clientX, clientY) {
+  SC.isCursorInsideVideo = function (video, btn, clientX, clientY) {
     if (typeof clientX !== 'number' || typeof clientY !== 'number' || clientX < 0 || clientY < 0) {
       return false;
     }
@@ -87,7 +87,7 @@
   };
 
   // Global mouse listeners to handle hover, inactivity, and exit across video boundaries
-  SC.setupVideoAutohideGlobalListeners = function() {
+  SC.setupVideoAutohideGlobalListeners = function () {
     if (autohideGlobalListenersSetup) return;
     autohideGlobalListenersSetup = true;
 
@@ -145,20 +145,20 @@
           doc.addEventListener('pointermove', onPointerMove, { passive: true });
           doc.addEventListener('pointerdown', onPointerMove, { passive: true });
           doc.addEventListener('pointerleave', onPointerLeave, { passive: true });
-        } catch (_) {}
+        } catch (_) { }
       });
     }
   };
 
   // Update visual state (active class and title) and autohide visibility for all on-video launcher icons
-  SC.updateVideoIconsState = function() {
+  SC.updateVideoIconsState = function () {
     if (!SC.videoIcons || SC.videoIcons.size === 0) return;
     for (const [video, btn] of SC.videoIcons.entries()) {
       const isActive = Boolean(SC.state.widgetVisible && (SC.state.activeVideo === video || !SC.state.activeVideo));
       btn.classList.toggle('sc-active', isActive);
       btn.title = isActive ? 'Скрыть панель управления' : 'Открыть панель управления';
 
-      // Update autohide visibility: stays visible on pause or when control panel is open (ai_instrs/_.md:43)
+      // Update autohide visibility: stays visible on pause or when control panel is open (ai_instrs/Описание расширения.md:43)
       if (SC.isIconForcedVisible(video)) {
         SC.showVideoIcon(video, btn);
       } else {
@@ -175,7 +175,7 @@
   };
 
   // Register video as having detected subtitles and create on-video launcher icon with autohide logic
-  SC.registerVideoWithSubtitles = function(video) {
+  SC.registerVideoWithSubtitles = function (video) {
     if (!video || !SC.shadowRoot) return;
     if (video.ownerDocument !== document) return;
     if (SC.videoIcons.has(video)) return;
@@ -189,7 +189,7 @@
       </svg>
     `;
 
-    // Toggle control panel on click (ai_instrs/_.md:8)
+    // Toggle control panel on click (ai_instrs/Описание расширения.md:8)
     iconBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       if (SC.state.widgetVisible && SC.state.activeVideo === video) {
@@ -210,7 +210,7 @@
     SC.syncVideoLayer(iconHost, video);
     SC.videoIcons.set(video, iconBtn);
 
-    // Setup autohide listeners (ai_instrs/_.md:43)
+    // Setup autohide listeners (ai_instrs/Описание расширения.md:43)
     SC.setupVideoAutohideGlobalListeners();
 
     const onPlayStateChange = () => {
@@ -297,7 +297,7 @@
   };
 
   // Use the video's scrolling containing block instead of chasing viewport scrolling.
-  SC.setVideoElementPosition = function(element, left, top) {
+  SC.setVideoElementPosition = function (element, left, top) {
     element.style.setProperty('position', 'absolute', 'important');
     const parent = element.offsetParent;
     const doc = element.ownerDocument || document;
@@ -316,7 +316,7 @@
     element.style.top = `${top}px`;
   };
 
-  SC.syncVideoLayer = function(host, video) {
+  SC.syncVideoLayer = function (host, video) {
     if (!host || !video.parentNode) return;
     const mobile = SC.isMobilePanel?.();
     // Mobile YouTube's touch controls are siblings of movie_player, outside its stacking context.
@@ -333,7 +333,7 @@
   };
 
   // Update positions for all on-video launcher icons strictly within video detect window
-  SC.updateVideoIconsPosition = function() {
+  SC.updateVideoIconsPosition = function () {
     if (!SC.videoIcons || SC.videoIcons.size === 0) return;
     for (const [video, btn] of SC.videoIcons.entries()) {
       const doc = video.ownerDocument || document;

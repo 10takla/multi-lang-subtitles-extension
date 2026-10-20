@@ -59,7 +59,7 @@
   text-align: left !important;
 }
 
-/* Alignment along boundary between tag and subtitle (ai_instrs/_.md:34) */
+/* Alignment along boundary between tag and subtitle (ai_instrs/Описание расширения.md:34) */
 .sc-video-overlay-lines.sc-with-tags {
   display: grid !important;
   grid-template-columns: max-content 1fr !important;
@@ -127,7 +127,7 @@
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
 }
 
-/* Loading Spinner Indicator (ai_instrs/_.md:48) */
+/* Loading Spinner Indicator (ai_instrs/Описание расширения.md:48) */
 .sc-vol-loading {
   display: inline-flex !important;
   align-items: center !important;
@@ -165,7 +165,7 @@ svg.sc-loading-spinner {
   }
 }
 
-/* Block resize effect skeleton (ai_instrs/_.md:15, 25-26) */
+/* Block resize effect skeleton (ai_instrs/Описание расширения.md:15, 25-26) */
 .sc-overlay-skeleton {
   position: fixed !important;
   pointer-events: none !important;

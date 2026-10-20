@@ -1,6 +1,6 @@
 /**
  * Video Subtitles Capturer - Settings & Presets Storage Module
- * Implements persistent configuration in chrome.storage.local according to ai_instrs/_.md:41-46:
+ * Implements persistent configuration in chrome.storage.local according to ai_instrs/Описание расширения.md:41-46:
  * - Глобальные настройки: именованные пресеты (sc_presets).
  *   - Встроенный системный пресет «По умолчанию» (default) задаёт базовые дефолты.
  *   - В пресеты сохраняются все настройки суб-списка, кроме выбора дорожки субтитров (включая источник перевода).
@@ -24,16 +24,16 @@
 
   /**
    * Generates a stable origin key for the site (scheme + hostname + port).
-   * Requirement: ai_instrs/_.md:44 "ключ origin основной страницы (scheme + hostname + port), общий для всех страниц, видео и плееров сайта, включая встроенные iframe."
+   * Requirement: ai_instrs/Описание расширения.md:44 "ключ origin основной страницы (scheme + hostname + port), общий для всех страниц, видео и плееров сайта, включая встроенные iframe."
    */
-  SC.getSettingsOriginKey = function() {
+  SC.getSettingsOriginKey = function () {
     try {
       if (window.self !== window.top) {
         try {
           if (window.top && window.top.location && window.top.location.origin) {
             return window.top.location.origin;
           }
-        } catch (_) {}
+        } catch (_) { }
 
         if (window.location && window.location.ancestorOrigins && window.location.ancestorOrigins.length > 0) {
           return window.location.ancestorOrigins[window.location.ancestorOrigins.length - 1];
@@ -45,7 +45,7 @@
             if (refUrl.origin && refUrl.origin !== 'null') {
               return refUrl.origin;
             }
-          } catch (_) {}
+          } catch (_) { }
         }
       }
 
@@ -58,16 +58,16 @@
     }
   };
 
-  SC.getSettingsInstanceKey = function() {
+  SC.getSettingsInstanceKey = function () {
     return SC.getSettingsOriginKey();
   };
 
   /**
    * Extracts saveable settings payload from SC.state.
-   * STRICT CONSTRAINT: Excludes subtitlesEnabled (ai_instrs/_.md:48-49).
-   * Requirement: ai_instrs/_.md:43: "Сохраняй в пресеты все настройки суб-списка, кроме выбора дорожки субтитров (включая источник перевода): он принадлежит текущему видео."
+   * STRICT CONSTRAINT: Excludes subtitlesEnabled (ai_instrs/Описание расширения.md:48-49).
+   * Requirement: ai_instrs/Описание расширения.md:43: "Сохраняй в пресеты все настройки суб-списка, кроме выбора дорожки субтитров (включая источник перевода): он принадлежит текущему видео."
    */
-  SC.exportConfigurableSettings = function(isPreset = false) {
+  SC.exportConfigurableSettings = function (isPreset = false) {
     const s = SC.state || {};
     return {
       fontSize: typeof s.fontSize === 'number' ? s.fontSize : 13,
@@ -112,7 +112,7 @@
   /**
    * Generates built-in default values for the «По умолчанию» preset.
    */
-  SC.getBuiltInDefaultSettings = function() {
+  SC.getBuiltInDefaultSettings = function () {
     return {
       fontSize: 13,
       overlayPosX: 50,
@@ -191,7 +191,7 @@
 
   /**
    * Applies loaded settings onto SC.state without overwriting subtitlesEnabled.
-   * Requirement: ai_instrs/_.md:46 "Применяй локальные настройки сайта, а для отсутствующих значений используй пресет «По умолчанию»."
+   * Requirement: ai_instrs/Описание расширения.md:46 "Применяй локальные настройки сайта, а для отсутствующих значений используй пресет «По умолчанию»."
    */
   function mergeSettingsInPlace(target, values) {
     for (const [key, value] of Object.entries(values)) {
@@ -204,7 +204,7 @@
     }
     return target;
   }
-  SC.applyConfigurableSettings = function(siteSettings, defaultPreset) {
+  SC.applyConfigurableSettings = function (siteSettings, defaultPreset) {
     const s = SC.state;
     if (!s) return;
 
@@ -245,7 +245,7 @@
   /**
    * Loads all presets from storage, ensuring the default preset exists.
    */
-  SC.getPresets = function() {
+  SC.getPresets = function () {
     return new Promise((resolve) => {
       const fallbackDefaults = {
         [SC.DEFAULT_PRESET_ID]: {
@@ -281,7 +281,7 @@
   /**
    * Saves a named preset into chrome.storage.local.
    */
-  SC.savePreset = function(presetId, presetName, settingsPayload = null) {
+  SC.savePreset = function (presetId, presetName, settingsPayload = null) {
     return new Promise(async (resolve) => {
       const presets = await SC.getPresets();
       const payload = settingsPayload || SC.exportConfigurableSettings(true);
@@ -303,7 +303,7 @@
       } else {
         try {
           localStorage.setItem(STORAGE_KEY_PRESETS, JSON.stringify(presets));
-        } catch (_) {}
+        } catch (_) { }
         if (SC.updatePresetDropdown) SC.updatePresetDropdown(id);
         resolve(id);
       }
@@ -328,7 +328,7 @@
       result.languages = result.languages.map((item, index) => {
         if (!item || typeof item !== 'object' || Array.isArray(item)) throw new Error('Некорректный селектор');
         const track = item.mode === 'track' || item.type === 'source';
-        const clean = {id: `lang_import_${index}`, mode: track ? 'track' : 'trans', type: track ? 'source' : 'translation', trackId: '', sourceTrack: '', sourceFrom: ''};
+        const clean = { id: `lang_import_${index}`, mode: track ? 'track' : 'trans', type: track ? 'source' : 'translation', trackId: '', sourceTrack: '', sourceFrom: '' };
         for (const key of ['targetLang', 'engine', 'bufferChars', 'bufferSec', 'visible', 'style']) {
           if (item[key] !== undefined) clean[key] = item[key];
         }
@@ -346,12 +346,12 @@
     return result;
   }
 
-  SC.exportPresetsText = async function() {
+  SC.exportPresetsText = async function () {
     const presets = await SC.getPresets();
-    return JSON.stringify({version: 1, presets: Object.values(presets).map(p => ({id: p.id === SC.DEFAULT_PRESET_ID ? 'default' : undefined, name: p.name, settings: portableSettings(p.settings)}))}, null, 2);
+    return JSON.stringify({ version: 1, presets: Object.values(presets).map(p => ({ id: p.id === SC.DEFAULT_PRESET_ID ? 'default' : undefined, name: p.name, settings: portableSettings(p.settings) })) }, null, 2);
   };
 
-  SC.importPresetsText = async function(text, conflictMode = 'copy') {
+  SC.importPresetsText = async function (text, conflictMode = 'copy') {
     let parsed;
     try {
       parsed = JSON.parse(text, (key, value) => {
@@ -363,7 +363,7 @@
     if (!['copy', 'replace'].includes(conflictMode)) throw new Error('Выберите способ обработки совпадений');
     const incoming = parsed.presets.map(p => {
       if (!p || typeof p.name !== 'string' || !p.name.trim()) throw new Error('У пресета отсутствует название');
-      return {isDefault: p.id === 'default', name: p.name.trim(), settings: portableSettings(p.settings)};
+      return { isDefault: p.id === 'default', name: p.name.trim(), settings: portableSettings(p.settings) };
     });
     const presets = await SC.getPresets();
     const normalize = name => name.trim().toLocaleLowerCase();
@@ -378,11 +378,11 @@
         let suffix = 2;
         while (Object.values(presets).some(item => normalize(item.name) === normalize(name))) name = `${p.name} (${suffix++})`;
       }
-      presets[id] = {id, name, settings: p.settings};
+      presets[id] = { id, name, settings: p.settings };
     }
     if (typeof chrome !== 'undefined' && chrome.storage?.local) {
       await new Promise((resolve, reject) => {
-        chrome.storage.local.set({sc_presets: presets}, () => {
+        chrome.storage.local.set({ sc_presets: presets }, () => {
           const error = chrome.runtime?.lastError;
           if (error) reject(new Error(error.message)); else resolve();
         });
@@ -391,7 +391,7 @@
     if (SC.updatePresetDropdown) await SC.updatePresetDropdown();
     return incoming.length;
   };
-  SC.renamePreset = async function(presetId, name) {
+  SC.renamePreset = async function (presetId, name) {
     if (!presetId || presetId === SC.DEFAULT_PRESET_ID) return false;
     name = String(name || '').trim();
     if (!name) throw new Error('Введите название пресета');
@@ -415,7 +415,7 @@
     if (SC.updatePresetDropdown) await SC.updatePresetDropdown(presetId);
     return true;
   };
-  SC.deletePreset = async function(presetId) {
+  SC.deletePreset = async function (presetId) {
     if (!presetId || presetId === SC.DEFAULT_PRESET_ID) return false;
     const presets = await SC.getPresets();
     if (!Object.prototype.hasOwnProperty.call(presets, presetId)) return false;
@@ -434,7 +434,7 @@
     if (SC.updatePresetDropdown) await SC.updatePresetDropdown(SC.DEFAULT_PRESET_ID);
     return true;
   };
-  SC.saveCurrentSettingsAsGlobalDefaults = function(presetId = null) {
+  SC.saveCurrentSettingsAsGlobalDefaults = function (presetId = null) {
     return new Promise(async (resolve) => {
       const select = SC.shadowRoot?.getElementById('sc-preset-select');
       const targetId = presetId || (select ? select.value : SC.DEFAULT_PRESET_ID) || SC.DEFAULT_PRESET_ID;
@@ -451,9 +451,9 @@
 
   /**
    * Applies selected preset to the current site with auto-saving to local site settings.
-   * Requirement: ai_instrs/_.md:45 "Выбранный пресет применяй к текущему сайту с автосохранением локальных настроек."
+   * Requirement: ai_instrs/Описание расширения.md:45 "Выбранный пресет применяй к текущему сайту с автосохранением локальных настроек."
    */
-  SC.applyPresetToCurrentSite = async function(presetId) {
+  SC.applyPresetToCurrentSite = async function (presetId) {
     const presets = await SC.getPresets();
     const preset = presets[presetId] || presets[SC.DEFAULT_PRESET_ID];
     if (!preset || !preset.settings) return;
@@ -488,11 +488,11 @@
   };
 
   /**
-   * Automatically saves current settings for the active site origin (ai_instrs/_.md:44).
+   * Automatically saves current settings for the active site origin (ai_instrs/Описание расширения.md:44).
    * Debounced to prevent excessive writes on sliders.
    */
   let autoSaveTimeout = null;
-  SC.autoSaveSiteSettings = function() {
+  SC.autoSaveSiteSettings = function () {
     if (autoSaveTimeout) clearTimeout(autoSaveTimeout);
     autoSaveTimeout = setTimeout(() => {
       const originKey = SC.getSettingsOriginKey();
@@ -510,16 +510,16 @@
           const sites = raw ? JSON.parse(raw) : {};
           sites[originKey] = currentConfig;
           localStorage.setItem(STORAGE_KEY_SITES, JSON.stringify(sites));
-        } catch (_) {}
+        } catch (_) { }
       }
     }, 300);
   };
 
   /**
    * Loads settings on startup:
-   * Requirement: ai_instrs/_.md:46 "Применяй локальные настройки сайта, а для отсутствующих значений используй пресет «По умолчанию»."
+   * Requirement: ai_instrs/Описание расширения.md:46 "Применяй локальные настройки сайта, а для отсутствующих значений используй пресет «По умолчанию»."
    */
-  SC.initSettings = function() {
+  SC.initSettings = function () {
     const originKey = SC.getSettingsOriginKey();
 
     if (typeof chrome !== 'undefined' && chrome.storage?.local) {
@@ -554,7 +554,7 @@
             });
           }
         });
-      } catch (_) {}
+      } catch (_) { }
     } else {
       try {
         const rawPresets = localStorage.getItem(STORAGE_KEY_PRESETS);
@@ -565,7 +565,7 @@
         const siteConfig = sites[originKey] || null;
         SC.applyConfigurableSettings(siteConfig, defaultPreset);
         if (SC.updatePresetDropdown) SC.updatePresetDropdown();
-      } catch (_) {}
+      } catch (_) { }
     }
   };
 })();

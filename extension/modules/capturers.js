@@ -12,7 +12,7 @@
 
   // Merge discovery events from the same DOM update into one scan.
   let scanScheduled = false;
-  SC.scheduleVideoScan = function() {
+  SC.scheduleVideoScan = function () {
     if (scanScheduled) return;
     scanScheduled = true;
     queueMicrotask(() => {
@@ -25,7 +25,7 @@
   /**
    * Retrieves all available video tracks across HTML5, Custom players, and YouTube.
    */
-  SC.getAvailableVideoTracks = function() {
+  SC.getAvailableVideoTracks = function () {
     const activeVideo = SC.getActiveVideo();
     const tracks = [];
 
@@ -67,7 +67,7 @@
   /**
    * Retrieves text for a specific track at a given playback timestamp.
    */
-  SC.getTrackTextAtTime = function(trackId, time) {
+  SC.getTrackTextAtTime = function (trackId, time) {
     if (!trackId || trackId === 'auto') return null;
 
     if (trackId.startsWith('yt:') && SC.getYouTubeTrackTextAtTime) {
@@ -87,7 +87,7 @@
   /**
    * Collects upcoming cues across all capturer sources for timeline translation prefetching.
    */
-  SC.getUpcomingCues = function(currentTime = null, bufferSeconds = 60, targetTrackId = null) {
+  SC.getUpcomingCues = function (currentTime = null, bufferSeconds = 60, targetTrackId = null) {
     const activeVideo = SC.getActiveVideo();
     const t = (currentTime !== null && currentTime !== undefined)
       ? currentTime
@@ -141,7 +141,7 @@
   /**
    * Universal DOM subtitle extractor for all players including YouTube, Playerjs, Video.js, JW, etc.
    */
-  SC.getDOMSubtitleText = function() {
+  SC.getDOMSubtitleText = function () {
     const selectors = [
       '.ytp-caption-segment',
       '.caption-window',
@@ -183,9 +183,9 @@
 
   /**
    * Checks whether the video is stopped or its timeline is not moving.
-   * Requirement: ai_instrs/_.md:44: "если видео остановлено, таймлайн не движется, то субтитры не пропадают"
+   * Requirement: ai_instrs/Описание расширения.md:44: "если видео остановлено, таймлайн не движется, то субтитры не пропадают"
    */
-  SC.isVideoStoppedOrTimelineStill = function(video) {
+  SC.isVideoStoppedOrTimelineStill = function (video) {
     const v = video || (SC.getActiveVideo ? SC.getActiveVideo() : null);
     if (!v) return false;
 
@@ -218,9 +218,9 @@
   /**
    * Schedules or refreshes the auto-fade timeout for the on-video overlay.
    * If the video is stopped or the timeline is not moving, subtitles do not disappear.
-   * (ai_instrs/_.md:44: "если видео остановлено, таймлайн не движется, то субтитры не пропадают")
+   * (ai_instrs/Описание расширения.md:44: "если видео остановлено, таймлайн не движется, то субтитры не пропадают")
    */
-  SC.scheduleOverlayFade = function(line) {
+  SC.scheduleOverlayFade = function (line) {
     if (SC.state.overlayFadeTimeout) {
       clearTimeout(SC.state.overlayFadeTimeout);
       SC.state.overlayFadeTimeout = null;
@@ -252,7 +252,7 @@
    * Processes a newly captured subtitle line, performs streaming and deduplication checks,
    * updates state, and dispatches to overlay and background scripts.
    */
-  SC.addSubtitleLine = function(rawText, videoTimestamp = null) {
+  SC.addSubtitleLine = function (rawText, videoTimestamp = null) {
     const text = SC.cleanText(rawText);
     if (!text) return;
 
@@ -369,9 +369,9 @@
     // Notify background script
     try {
       if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
-        chrome.runtime.sendMessage({ type: 'SUBTITLE_ADDED', line: newLine }).catch(() => {});
+        chrome.runtime.sendMessage({ type: 'SUBTITLE_ADDED', line: newLine }).catch(() => { });
       }
-    } catch (_) {}
+    } catch (_) { }
 
     SC.broadcastLineUpdate(newLine, true);
   };
@@ -379,12 +379,12 @@
   /**
    * Native subtitles suppression no-op (preserves native video subtitle state)
    */
-  SC.suppressNativeSubtitles = function() {};
+  SC.suppressNativeSubtitles = function () { };
 
   /**
    * Comprehensive checker to determine if subtitles are available for a given video.
    */
-  SC.checkVideoHasSubtitles = function(video) {
+  SC.checkVideoHasSubtitles = function (video) {
     if (!video) return false;
 
     // 1. Native HTML5 textTracks or <track> elements
@@ -423,7 +423,7 @@
   /**
    * Hooks into an HTML5 video element, registers listeners, and connects capturers.
    */
-  SC.hookVideo = function(video) {
+  SC.hookVideo = function (video) {
     if (!video || video.ownerDocument !== document) return;
     const isFirstHook = !SC.hookedVideos.has(video);
     if (isFirstHook) {
@@ -451,7 +451,7 @@
     });
 
     video.addEventListener('pause', () => {
-      // Subtitles must not disappear when video is paused (ai_instrs/_.md:44)
+      // Subtitles must not disappear when video is paused (ai_instrs/Описание расширения.md:44)
       if (SC.state.overlayFadeTimeout) {
         clearTimeout(SC.state.overlayFadeTimeout);
         SC.state.overlayFadeTimeout = null;
@@ -462,7 +462,7 @@
     });
 
     video.addEventListener('ended', () => {
-      // Subtitles must not disappear when video is ended/stopped (ai_instrs/_.md:44)
+      // Subtitles must not disappear when video is ended/stopped (ai_instrs/Описание расширения.md:44)
       if (SC.state.overlayFadeTimeout) {
         clearTimeout(SC.state.overlayFadeTimeout);
         SC.state.overlayFadeTimeout = null;
@@ -539,7 +539,7 @@
           SC.addSubtitleLine(matchedText, matchedStart);
         }
       } else {
-        // If video is stopped or timeline is not moving, subtitles must not disappear (ai_instrs/_.md:44)
+        // If video is stopped or timeline is not moving, subtitles must not disappear (ai_instrs/Описание расширения.md:44)
         if (!SC.isVideoStoppedOrTimelineStill(video)) {
           lastMatchedCueText = null;
           lastMatchedCueStart = -1;
@@ -560,7 +560,7 @@
     });
 
     if (SC.videoResizeObserver) {
-      try { SC.videoResizeObserver.observe(video); } catch (_) {}
+      try { SC.videoResizeObserver.observe(video); } catch (_) { }
     }
 
     video.addEventListener('seeked', () => {
@@ -625,7 +625,7 @@
   /**
    * Scans page for all <video> elements and hooks them.
    */
-  SC.scanForVideos = function() {
+  SC.scanForVideos = function () {
     const videos = document.querySelectorAll('video');
     if (SC.scanPageForSubtitleTracks) {
       SC.scanPageForSubtitleTracks({ registerVideos: false });
@@ -644,7 +644,7 @@
   /**
    * Sets up a MutationObserver for dynamically added videos and DOM captions.
    */
-  SC.setupDOMSubtitleObserver = function() {
+  SC.setupDOMSubtitleObserver = function () {
     if (SC._hasInitializedDOMObserver) return;
     SC._hasInitializedDOMObserver = true;
     let observed = false;
@@ -664,7 +664,7 @@
             for (const node of [...m.addedNodes, ...m.removedNodes]) {
               if (node.nodeType === Node.ELEMENT_NODE) {
                 if (node.matches('video, track, source, iframe, script') ||
-                    (node.firstElementChild && node.querySelector('video, track, source, iframe, script'))) {
+                  (node.firstElementChild && node.querySelector('video, track, source, iframe, script'))) {
                   checkVideos = true;
                 }
                 const cls = typeof node.className === 'string' ? node.className : '';
@@ -721,7 +721,7 @@
           attributes: true,
           attributeFilter: ['src', 'srcdoc', 'label', 'srclang', 'kind']
         });
-      } catch (_) {}
+      } catch (_) { }
     }
 
     SC.observeDocument = observeDocument;

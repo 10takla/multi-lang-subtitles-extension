@@ -16,7 +16,7 @@
   SC.launcherBtn = null;
 
   // Open control panel
-  SC.openWidget = function() {
+  SC.openWidget = function () {
     const localVideo = SC.getLocalVideo ? SC.getLocalVideo() : document.querySelector('video');
     if (!localVideo) {
       if (SC.isTopFrame && SC.forwardCommandToFrames) {
@@ -48,7 +48,7 @@
   };
 
   // Close control panel
-  SC.closeWidget = function() {
+  SC.closeWidget = function () {
     if (SC.finishMobilePreview) SC.finishMobilePreview();
     SC.state.widgetVisible = false;
     if (SC.widgetEl) {
@@ -59,9 +59,9 @@
     if (SC.broadcastFrameUpdate) SC.broadcastFrameUpdate();
   };
 
-  // Adjust control panel position strictly within video detect window boundaries (ai_instrs/_.md:8)
+  // Adjust control panel position strictly within video detect window boundaries (ai_instrs/Описание расширения.md:8)
   let widgetPositionSnapshot = null;
-  SC.updateWidgetPosition = function() {
+  SC.updateWidgetPosition = function () {
     if (!SC.widgetEl || !SC.state.widgetVisible) return;
     const video = SC.getLocalVideo ? SC.getLocalVideo() : document.querySelector('video');
     if (!video || !document.contains(video)) {
@@ -79,7 +79,7 @@
       SC.widgetEl.style.setProperty('position', 'fixed', 'important');
       SC.widgetEl.classList.remove('sc-hidden');
       if (SC.widgetEl.style.maxHeight !== '50svh') {
-        Object.assign(SC.widgetEl.style, {left: '0', right: '0', top: 'auto', bottom: '0', maxWidth: '100%', maxHeight: '50svh'});
+        Object.assign(SC.widgetEl.style, { left: '0', right: '0', top: 'auto', bottom: '0', maxWidth: '100%', maxHeight: '50svh' });
       }
       return;
     }
@@ -93,9 +93,9 @@
     const focused = SC.shadowRoot?.activeElement;
     const bounds = [vRect.left, vRect.top, vRect.width, vRect.height];
     if (focused?.tagName === 'SELECT' && SC.widgetEl.contains(focused) &&
-        !SC.widgetEl.classList.contains('sc-hidden') &&
-        widgetPositionSnapshot?.widget === SC.widgetEl && widgetPositionSnapshot.video === video &&
-        bounds.every((value, index) => value === widgetPositionSnapshot.bounds[index])) return;
+      !SC.widgetEl.classList.contains('sc-hidden') &&
+      widgetPositionSnapshot?.widget === SC.widgetEl && widgetPositionSnapshot.video === video &&
+      bounds.every((value, index) => value === widgetPositionSnapshot.bounds[index])) return;
 
     SC.widgetEl.classList.remove('sc-hidden');
 
@@ -136,7 +136,7 @@
 
   // Coalesced rAF-throttled position updater for overlay, icons, and control panel
   let posRafScheduled = false;
-  SC.scheduleUpdatePositions = function() {
+  SC.scheduleUpdatePositions = function () {
     if (posRafScheduled) return;
     posRafScheduled = true;
     requestAnimationFrame(() => {
@@ -148,7 +148,7 @@
   };
 
   // Remove trimmed old subtitle lines from DOM to keep memory bounded
-  SC.removeLinesFromDOM = function(removedLines) {
+  SC.removeLinesFromDOM = function (removedLines) {
     if (!SC.listEl || !removedLines || !removedLines.length) return;
     for (let i = 0; i < removedLines.length; i++) {
       const el = SC.shadowRoot?.getElementById(removedLines[i].id);
@@ -158,7 +158,7 @@
   };
 
   // Initialize the in-page floating widget within Shadow DOM
-  SC.initInPageWidget = function() {
+  SC.initInPageWidget = function () {
     if (document.getElementById('subtitles-capturer-host')) return;
 
     const host = document.createElement('div');
@@ -280,7 +280,7 @@
       <!-- Embedded Styles Accordion Panel -->
       <div class="sc-styles-panel sc-hidden" id="sc-styles-panel"></div>
 
-      <!-- Subtitle position sliders with input (ai_instrs/_.md:24) -->
+      <!-- Subtitle position sliders with input (ai_instrs/Описание расширения.md:24) -->
       <div class="sc-pos-bar" id="sc-pos-bar">
         <button class="sc-btn-icon sc-pos-lock-btn active" id="sc-btn-lock-drag" title="Блокировка перемещения: Вкл (по умолчанию)">🔒</button>
         <div class="sc-pos-item">
@@ -343,25 +343,25 @@
   };
 
   // Update on-video overlay when translation finishes
-  SC.updateTranslationInDOM = function(lineId, itemIdOrLang, text) {
+  SC.updateTranslationInDOM = function (lineId, itemIdOrLang, text) {
     if (SC.state.currentActiveLine && SC.state.currentActiveLine.id === lineId) {
       if (SC.updateVideoOverlayContent) SC.updateVideoOverlayContent();
     }
   };
 
   // Trigger on-video overlay update when language configuration changes
-  SC.renderAllLines = function() {
+  SC.renderAllLines = function () {
     if (SC.updateVideoOverlayContent) SC.updateVideoOverlayContent();
   };
 
   // Apply font size adjustment to on-video overlay
-  SC.applyFontSize = function() {
+  SC.applyFontSize = function () {
     if (SC.updateVideoOverlayPosition) SC.updateVideoOverlayPosition();
     if (SC.updateVideoOverlayContent) SC.updateVideoOverlayContent();
   };
 
   // Setup event listeners for widget controls
-  SC.setupWidgetEvents = function() {
+  SC.setupWidgetEvents = function () {
     const shadow = SC.shadowRoot;
     const autoScrollBtn = shadow.getElementById('sc-btn-autoscroll');
     const minBtn = shadow.getElementById('sc-btn-minimize');
@@ -383,14 +383,14 @@
       if (SC.updateVideoOverlayContent) SC.updateVideoOverlayContent();
     });
 
-    // Global subtitle styles modal (ai_instrs/_.md:22-30)
+    // Global subtitle styles modal (ai_instrs/Описание расширения.md:22-30)
     if (globalStylesBtn) {
       globalStylesBtn.addEventListener('click', () => {
         if (SC.openGlobalStylesModal) SC.openGlobalStylesModal();
       });
     }
 
-    // Add language selector button (ai_instrs/_.md)
+    // Add language selector button (ai_instrs/Описание расширения.md)
     if (addLangBtn) {
       addLangBtn.addEventListener('click', () => {
         if (SC.addNewLanguageSelector) {
@@ -432,13 +432,13 @@
       });
     }
 
-    // Video Subtitles Position sliders (ai_instrs/_.md:24)
+    // Video Subtitles Position sliders (ai_instrs/Описание расширения.md:24)
     const posBar = shadow.getElementById('sc-pos-bar');
     if (posBar) {
       posBar.addEventListener('dragstart', (e) => e.preventDefault());
     }
 
-    SC.syncPositionSliders = function() {
+    SC.syncPositionSliders = function () {
       if (sliderX && inputX) {
         sliderX.value = SC.state.overlayPosX;
         inputX.value = SC.state.overlayPosX;
@@ -465,7 +465,7 @@
 
       slider.addEventListener('pointerdown', (e) => {
         activePointerId = e.pointerId;
-        try { slider.setPointerCapture(e.pointerId); } catch (_) {}
+        try { slider.setPointerCapture(e.pointerId); } catch (_) { }
         const pct = calcPct(e);
         slider.value = pct;
         onUpdate(pct);
@@ -484,7 +484,7 @@
 
       const release = (e) => {
         if (activePointerId !== null) {
-          try { slider.releasePointerCapture(activePointerId); } catch (_) {}
+          try { slider.releasePointerCapture(activePointerId); } catch (_) { }
           activePointerId = null;
         }
       };
@@ -570,7 +570,7 @@
       }
     }
 
-    // Move-lock toggle button (ai_instrs/_.md:11)
+    // Move-lock toggle button (ai_instrs/Описание расширения.md:11)
     const updateLockUI = () => {
       const isLocked = Boolean(SC.state.moveLocked);
       if (lockDragBtn) {
@@ -597,7 +597,7 @@
       });
     }
 
-    SC.syncSettingsControls = function() {
+    SC.syncSettingsControls = function () {
       if (langTagsBtn) {
         const enabled = Boolean(SC.state.showLanguageTags);
         langTagsBtn.classList.toggle('active', enabled);
@@ -618,8 +618,8 @@
         if (SC.autoSaveSiteSettings) SC.autoSaveSiteSettings();
       });
     }
-    // Preset dropdown and buttons (ai_instrs/_.md:41-46)
-    SC.finishMobilePreview = function() {
+    // Preset dropdown and buttons (ai_instrs/Описание расширения.md:41-46)
+    SC.finishMobilePreview = function () {
       SC.mobilePreview = false;
       SC.widgetEl.classList.remove('sc-mobile-preview', 'sc-mobile-preview-position');
       shadow.querySelectorAll('.sc-preview-field').forEach(el => el.classList.remove('sc-preview-field'));
@@ -632,7 +632,7 @@
       SC.mobilePreview = SC.isMobilePanel() && !mobileStylesPanel.classList.contains('sc-hidden');
       if (SC.updateVideoOverlayContent) SC.updateVideoOverlayContent();
       if (SC.updateVideoOverlayPosition) SC.updateVideoOverlayPosition();
-    }).observe(mobileStylesPanel, {attributes: true, attributeFilter: ['class']});
+    }).observe(mobileStylesPanel, { attributes: true, attributeFilter: ['class'] });
     window.matchMedia('(max-width: 640px), (pointer: coarse) and (max-width: 960px)').addEventListener('change', () => {
       SC.finishMobilePreview();
       SC.updateWidgetPosition();
@@ -728,7 +728,7 @@
       }
     }
 
-    SC.updatePresetDropdown = async function(selectPresetId = null) {
+    SC.updatePresetDropdown = async function (selectPresetId = null) {
       if (!presetSelect) return;
       const presets = SC.getPresets ? await SC.getPresets() : {};
       const currentSelected = selectPresetId || presetSelect.value || SC.DEFAULT_PRESET_ID;
@@ -977,8 +977,8 @@
     }
   };
 
-  // Draggable logic for widget window header: strictly constrained to active video detect window (ai_instrs/_.md:8)
-  SC.setupDraggable = function(element, handle) {
+  // Draggable logic for widget window header: strictly constrained to active video detect window (ai_instrs/Описание расширения.md:8)
+  SC.setupDraggable = function (element, handle) {
     if (!handle || !element) return;
     let isDragging = false;
     let startX = 0, startY = 0;
@@ -1001,7 +1001,7 @@
       if (handle.setPointerCapture && e.pointerId !== undefined) {
         try {
           handle.setPointerCapture(e.pointerId);
-        } catch (_) {}
+        } catch (_) { }
       }
 
       const onPointerMove = (ev) => {
@@ -1013,10 +1013,10 @@
         const elW = element.offsetWidth;
         const elH = element.offsetHeight;
         if (SC.isMobilePanel()) {
-      Object.assign(SC.widgetEl.style, {left: '0', right: '0', top: 'auto', bottom: '0', maxWidth: '100%', maxHeight: '50svh'});
-      return;
-    }
-    const pad = 6;
+          Object.assign(SC.widgetEl.style, { left: '0', right: '0', top: 'auto', bottom: '0', maxWidth: '100%', maxHeight: '50svh' });
+          return;
+        }
+        const pad = 6;
 
         const dx = ev.clientX - startX;
         const dy = ev.clientY - startY;
@@ -1024,7 +1024,7 @@
         let newLeft = initialLeft + dx;
         let newTop = initialTop + dy;
 
-        // Strictly clamped inside the video detect window boundaries (ai_instrs/_.md:8)
+        // Strictly clamped inside the video detect window boundaries (ai_instrs/Описание расширения.md:8)
         const minX = vRect.left + pad;
         const maxX = Math.max(minX, vRect.right - elW - pad);
         const minY = vRect.top + pad;
@@ -1047,7 +1047,7 @@
         if (handle.releasePointerCapture && ev?.pointerId !== undefined) {
           try {
             handle.releasePointerCapture(ev.pointerId);
-          } catch (_) {}
+          } catch (_) { }
         }
         window.removeEventListener('pointermove', onPointerMove);
         window.removeEventListener('pointerup', onPointerUp);

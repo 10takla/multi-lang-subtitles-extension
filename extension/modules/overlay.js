@@ -11,7 +11,7 @@
   SC.videoResizeObserver = null;
 
   // Keep subtitles outside the control panel's maximum-z-index stacking context.
-  SC.syncOverlayLayer = function(video) {
+  SC.syncOverlayLayer = function (video) {
     const host = SC.overlayHostEl;
     if (!host || !video?.parentNode || video.ownerDocument !== document) return;
     if (host.parentNode !== video.parentNode || video.nextSibling !== host) {
@@ -23,7 +23,7 @@
   };
 
   // Initialize an independent Shadow DOM next to the active video.
-  SC.initOverlay = function(panelShadow) {
+  SC.initOverlay = function (panelShadow) {
     const host = document.createElement('div');
     host.id = 'subtitles-capturer-overlay-host';
     const shadowRoot = host.attachShadow({ mode: 'open' });
@@ -60,7 +60,7 @@
     shadowRoot.appendChild(overlay);
     SC.overlayEl = overlay;
 
-    // Skeleton preview box for block resizing effects (ai_instrs/_.md:15, 25-26)
+    // Skeleton preview box for block resizing effects (ai_instrs/Описание расширения.md:15, 25-26)
     const skeleton = document.createElement('div');
     skeleton.className = 'sc-overlay-skeleton sc-hidden';
     skeleton.id = 'sc-overlay-skeleton';
@@ -82,8 +82,8 @@
     return overlay;
   };
 
-  // Show skeleton preview for block resizing (ai_instrs/_.md:15, 25-26)
-  SC.showOverlaySkeleton = function(percent) {
+  // Show skeleton preview for block resizing (ai_instrs/Описание расширения.md:15, 25-26)
+  SC.showOverlaySkeleton = function (percent) {
     if (!SC.overlaySkeletonEl) return;
     const video = SC.getLocalVideo ? SC.getLocalVideo() : document.querySelector('video');
     if (!video || !document.contains(video)) return;
@@ -112,15 +112,15 @@
     el.classList.add('sc-skeleton-active');
   };
 
-  // Hide skeleton preview (ai_instrs/_.md:25-26)
-  SC.hideOverlaySkeleton = function() {
+  // Hide skeleton preview (ai_instrs/Описание расширения.md:25-26)
+  SC.hideOverlaySkeleton = function () {
     if (!SC.overlaySkeletonEl) return;
     SC.overlaySkeletonEl.classList.remove('sc-skeleton-active');
     SC.overlaySkeletonEl.classList.add('sc-hidden');
   };
 
   // Adjust overlay position strictly within video boundaries ("в рамках окна видео")
-  SC.updateVideoOverlayPosition = function() {
+  SC.updateVideoOverlayPosition = function () {
     if (!SC.overlayEl) return;
     if (SC.overlayStylesReady === false) { SC.overlayEl.style.visibility = 'hidden'; return; }
     const video = SC.getLocalVideo ? SC.getLocalVideo() : document.querySelector('video');
@@ -158,15 +158,15 @@
     const dynamicFontSize = Math.round((SC.state.fontSize || 13) * scaleFactor);
     SC.overlayEl.style.fontSize = `${Math.round(dynamicFontSize * globalSizePct / 100)}px`;
 
-    // Max width of subtitle list text: 0-100% of video detect window (ai_instrs/_.md:15)
+    // Max width of subtitle list text: 0-100% of video detect window (ai_instrs/Описание расширения.md:15)
     const maxWPercent = typeof gStyles.maxWidthPercent === 'number' ? gStyles.maxWidthPercent : 68;
     SC.overlayEl.style.maxWidth = `${Math.round(vRect.width * (Math.max(10, Math.min(100, maxWPercent)) / 100))}px`;
 
-    // Alignment of subtitle list text (ai_instrs/_.md:16, default left)
+    // Alignment of subtitle list text (ai_instrs/Описание расширения.md:16, default left)
     const textAlign = gStyles.textAlign || 'left';
     SC.overlayEl.style.setProperty('text-align', textAlign, 'important');
 
-    // Apply global sub-list background and gap (ai_instrs/_.md:12-14)
+    // Apply global sub-list background and gap (ai_instrs/Описание расширения.md:12-14)
     const subListBg = gStyles.subListBg || {};
     const linesContainer = SC.overlayShadowRoot?.getElementById('sc-video-overlay-lines');
     if (linesContainer) {
@@ -194,7 +194,7 @@
     const oW = SC.overlayEl.offsetWidth;
     const oH = SC.overlayEl.offsetHeight;
 
-    // 0-100% positioning within video window boundaries (ai_instrs/_.md:24)
+    // 0-100% positioning within video window boundaries (ai_instrs/Описание расширения.md:24)
     const posXPercent = typeof SC.state.overlayPosX === 'number' ? SC.state.overlayPosX : 50;
     const posYPercent = typeof SC.state.overlayPosY === 'number' ? SC.state.overlayPosY : 90;
 
@@ -219,7 +219,7 @@
   };
 
   // Render content of active subtitle line on video overlay
-  SC.updateVideoOverlayContent = function() {
+  SC.updateVideoOverlayContent = function () {
     if (!SC.overlayEl || !SC.overlayShadowRoot) return;
     const linesContainer = SC.overlayShadowRoot.getElementById('sc-video-overlay-lines');
     if (!linesContainer) return;
@@ -277,7 +277,7 @@
         } else if (item.trackId && item.trackId.startsWith('yt:')) {
           tag = item.trackId.replace('yt:', '').slice(0, 4).toUpperCase();
         }
-        // Resolve effective style: inherit from globalStyles or use individual override (ai_instrs/_.md:22-42)
+        // Resolve effective style: inherit from globalStyles or use individual override (ai_instrs/Описание расширения.md:22-42)
         const gStyles = SC.state.globalStyles || {};
         const gFont = gStyles.font || {};
         const gSelectorBg = gStyles.selectorBg || {};
@@ -289,7 +289,7 @@
         const effectiveStyle = itemSt.fontStyle && itemSt.fontStyle !== 'inherit' ? itemSt.fontStyle : (gFont.fontStyle || 'normal');
         const effectiveSizePct = itemSt.fontSizePercent && itemSt.fontSizePercent !== 'inherit' ? itemSt.fontSizePercent : (gFont.fontSizePercent || 100);
         const effectiveColor = itemSt.textColor && itemSt.textColor !== 'inherit' ? itemSt.textColor : (gFont.textColor || '#ffffff');
-        
+
         // Background resolution: selectorBg from global styles vs individual background override
         const isBgEnabled = itemSt.bgEnabled !== undefined && itemSt.bgEnabled !== 'inherit'
           ? (itemSt.bgEnabled === true || itemSt.bgEnabled === 'on')
@@ -349,7 +349,7 @@
           : null;
         if (transText !== null && !transText.trim()) return;
 
-        // Resolve effective style: inherit from globalStyles or use individual override (ai_instrs/_.md:22-42)
+        // Resolve effective style: inherit from globalStyles or use individual override (ai_instrs/Описание расширения.md:22-42)
         const gStyles = SC.state.globalStyles || {};
         const gFont = gStyles.font || {};
         const gSelectorBg = gStyles.selectorBg || {};
@@ -361,7 +361,7 @@
         const effectiveStyle = itemSt.fontStyle && itemSt.fontStyle !== 'inherit' ? itemSt.fontStyle : (gFont.fontStyle || 'normal');
         const effectiveSizePct = itemSt.fontSizePercent && itemSt.fontSizePercent !== 'inherit' ? itemSt.fontSizePercent : (gFont.fontSizePercent || 100);
         const effectiveColor = itemSt.textColor && itemSt.textColor !== 'inherit' ? itemSt.textColor : (gFont.textColor || '#ffffff');
-        
+
         // Background resolution: selectorBg from global styles vs individual background override
         const isBgEnabled = itemSt.bgEnabled !== undefined && itemSt.bgEnabled !== 'inherit'
           ? (itemSt.bgEnabled === true || itemSt.bgEnabled === 'on')
@@ -429,7 +429,7 @@
   };
 
   // Draggable logic for on-video overlay
-  SC.setupVideoOverlayDraggable = function(element) {
+  SC.setupVideoOverlayDraggable = function (element) {
     let isDragging = false;
     let startX = 0, startY = 0;
     let startLeft = 0, startTop = 0;

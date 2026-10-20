@@ -26,7 +26,7 @@
     { code: 'ar', name: 'العربية' }
   ];
 
-  // Available translation engines (ai_instrs/_.md:21-25)
+  // Available translation engines (ai_instrs/Описание расширения.md:21-25)
   SC.TRANSLATION_ENGINES = [
     { id: 'google', name: 'Google', maxChars: 1800 },
     { id: 'yandex', name: 'Yandex', maxChars: 10000 },
@@ -39,11 +39,11 @@
     chrome: 4000
   };
 
-  SC.getEngineMaxChars = function(engine = 'google') {
+  SC.getEngineMaxChars = function (engine = 'google') {
     return SC.ENGINE_MAX_CHARS[engine] || 1800;
   };
 
-  SC.isChromeAIAvailable = function() {
+  SC.isChromeAIAvailable = function () {
     return Boolean(
       typeof window !== 'undefined' && (
         (window.translation && typeof window.translation.createTranslator === 'function') ||
@@ -52,22 +52,22 @@
     );
   };
 
-  SC.getAvailableEngines = function() {
+  SC.getAvailableEngines = function () {
     const hasChromeAI = SC.isChromeAIAvailable ? SC.isChromeAIAvailable() : false;
     return SC.TRANSLATION_ENGINES.filter(eng => eng.id !== 'chrome' || hasChromeAI);
   };
 
-  SC.getDefaultBufferChars = function(engine = 'google') {
+  SC.getDefaultBufferChars = function (engine = 'google') {
     return Math.min(1000, SC.getEngineMaxChars(engine));
   };
 
-  SC.getLangName = function(code) {
+  SC.getLangName = function (code) {
     const found = SC.AVAILABLE_LANGUAGES.find(l => l.code === code);
     return found ? found.name : code;
   };
 
   // Normalize language code to standard 2-3 letter code or 'auto'
-  SC.normalizeLangCode = function(raw) {
+  SC.normalizeLangCode = function (raw) {
     if (!raw || typeof raw !== 'string') return 'auto';
     const cleaned = raw.trim().toLowerCase();
     if (!cleaned || cleaned === 'auto' || /^\d+$/.test(cleaned)) return 'auto';
@@ -123,7 +123,7 @@
   };
 
   // Resolve language code from a track identifier (e.g. 'track:ru', 'yt:en', 'track:0', 'auto')
-  SC.resolveTrackLang = function(trackId) {
+  SC.resolveTrackLang = function (trackId) {
     if (!trackId || trackId === 'auto') {
       const trackItem = SC.state.languages?.find(l => (l.mode === 'track' || l.type === 'source') && (l.trackId || l.lang));
       if (trackItem) {
@@ -217,7 +217,7 @@
   };
 
   // Suggest a translation target language that is different from the source video language
-  SC.getSuggestedTargetLang = function(sourceTrackId = null) {
+  SC.getSuggestedTargetLang = function (sourceTrackId = null) {
     const detectedSource = SC.resolveTrackLang(sourceTrackId || 'auto');
     const existingTransCodes = new Set(
       SC.state.languages
@@ -248,7 +248,7 @@
     lastAddedTime: 0,
     lastVideoTime: -1,
     activeStreamingLineId: null,
-    // Multi-subtitles: Unified language selectors (ai_instrs/_.md)
+    // Multi-subtitles: Unified language selectors (ai_instrs/Описание расширения.md)
     languages: [
       {
         id: 'lang_init',
@@ -265,14 +265,14 @@
       }
     ],
     translationCache: new Map(),
-    overlayPosX: 50, // 0-100% X position (ai_instrs/_.md:27)
-    overlayPosY: 90, // 0-100% Y position (ai_instrs/_.md:27)
+    overlayPosX: 50, // 0-100% X position (ai_instrs/Описание расширения.md:27)
+    overlayPosY: 90, // 0-100% Y position (ai_instrs/Описание расширения.md:27)
     currentActiveLine: null,
     overlayFadeTimeout: null,
-    showLanguageTags: false, // Default off (ai_instrs/_.md:26)
-    subtitlesEnabled: false, // Master toggle for subtitles display (ai_instrs/_.md:10: default off)
+    showLanguageTags: false, // Default off (ai_instrs/Описание расширения.md:26)
+    subtitlesEnabled: false, // Master toggle for subtitles display (ai_instrs/Описание расширения.md:10: default off)
     moveLocked: true, // Блокировка перемещения мышью (по умолчанию вкл)
-    // Общие стили (ai_instrs/_.md:22-30)
+    // Общие стили (ai_instrs/Описание расширения.md:22-30)
     globalStyles: {
       subListBg: {
         enabled: true,
@@ -308,7 +308,7 @@
   SC.MAX_LINES = 250;
 
   // Helper: Format seconds to MM:SS or HH:MM:SS
-  SC.formatTime = function(seconds) {
+  SC.formatTime = function (seconds) {
     if (isNaN(seconds) || seconds < 0) return '00:00';
     const totalSecs = Math.floor(seconds);
     const hrs = Math.floor(totalSecs / 3600);
@@ -322,18 +322,18 @@
   };
 
   // Get all accessible documents strictly scoped to current document to prevent duplicate cross-frame overlays
-  SC.getAccessibleDocuments = function() {
+  SC.getAccessibleDocuments = function () {
     return [document];
   };
 
   // Get video's bounding rectangle mapped to current viewport (accounting for iframes)
-  SC.getVideoBoundingClientRect = function(video) {
+  SC.getVideoBoundingClientRect = function (video) {
     if (!video) return null;
     return video.getBoundingClientRect();
   };
 
   // Get video strictly local to this document
-  SC.getLocalVideo = function() {
+  SC.getLocalVideo = function () {
     if (SC.state.activeVideo && SC.state.activeVideo.ownerDocument === document && document.contains(SC.state.activeVideo)) {
       return SC.state.activeVideo;
     }
@@ -353,12 +353,12 @@
   };
 
   // Find currently active or playing video element strictly in this document
-  SC.getActiveVideo = function() {
+  SC.getActiveVideo = function () {
     return SC.getLocalVideo ? SC.getLocalVideo() : document.querySelector('video');
   };
 
   // Sanitize text
-  SC.cleanText = function(text) {
+  SC.cleanText = function (text) {
     if (!text) return '';
     return text
       .replace(/<[^>]+>/g, '') // strip any HTML tags
@@ -368,7 +368,7 @@
   };
 
   // Escape HTML characters
-  SC.escapeHtml = function(str) {
+  SC.escapeHtml = function (str) {
     if (!str) return '';
     return String(str)
       .replace(/&/g, '&amp;')
@@ -379,7 +379,7 @@
   };
 
   // Get full formatted text for a subtitle line across all visible languages
-  SC.getLineFullText = function(line) {
+  SC.getLineFullText = function (line) {
     if (!line) return '';
     return SC.state.languages
       .filter(l => l.visible)
@@ -395,33 +395,33 @@
   };
 
   // Broadcast line update to open popup if any
-  SC.broadcastLineUpdate = function(line, isNew = false) {
+  SC.broadcastLineUpdate = function (line, isNew = false) {
     try {
       if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
         chrome.runtime.sendMessage({
           type: isNew ? 'NEW_LINE' : 'UPDATE_LINE',
           line: line
-        }).catch(() => {});
+        }).catch(() => { });
       }
-    } catch (_) {}
+    } catch (_) { }
   };
 
-  // Helper to render loading spinner under font-size (ai_instrs/_.md:48)
-  SC.getLoadingSpinnerHtml = function() {
+  // Helper to render loading spinner under font-size (ai_instrs/Описание расширения.md:48)
+  SC.getLoadingSpinnerHtml = function () {
     return '<span class="sc-vol-loading" role="status" aria-label="Загрузка">' +
       '<svg class="sc-loading-spinner" viewBox="0 0 24 24" width="1em" height="1em" fill="none" style="vertical-align:middle;animation:sc-spin 0.8s linear infinite;">' +
-        '<circle cx="12" cy="12" r="9" stroke="rgba(255, 255, 255, 0.25)" stroke-width="3"></circle>' +
-        '<path d="M12 3 a 9 9 0 0 1 9 9" stroke="#60a5fa" stroke-width="3" stroke-linecap="round"></path>' +
+      '<circle cx="12" cy="12" r="9" stroke="rgba(255, 255, 255, 0.25)" stroke-width="3"></circle>' +
+      '<path d="M12 3 a 9 9 0 0 1 9 9" stroke="#60a5fa" stroke-width="3" stroke-linecap="round"></path>' +
       '</svg>' +
-    '</span>';
+      '</span>';
   };
 
   SC.loadingTracks = new Set();
-  SC.isTrackLoading = function(trackId) {
+  SC.isTrackLoading = function (trackId) {
     if (!trackId || !SC.loadingTracks) return false;
     return SC.loadingTracks.has(trackId);
   };
-  SC.setTrackLoading = function(trackId, isLoading) {
+  SC.setTrackLoading = function (trackId, isLoading) {
     if (!trackId) return;
     if (!SC.loadingTracks) SC.loadingTracks = new Set();
     if (isLoading) SC.loadingTracks.add(trackId);

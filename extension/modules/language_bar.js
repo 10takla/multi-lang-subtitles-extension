@@ -1,5 +1,5 @@
 /**
- * Video Subtitles Capturer - Language Bar Module (ai_instrs/_.md:21-26, 38-42)
+ * Video Subtitles Capturer - Language Bar Module (ai_instrs/Описание расширения.md:21-26, 38-42)
  * Manages the multi-language selector list, reordering (drag & drop and arrows),
  * subtitle track vs. translation mode selection, engine choice, buffer characters input,
  * and adding/removing language selectors.
@@ -9,8 +9,8 @@
   window.__SC = window.__SC || {};
   const SC = window.__SC;
 
-  // Add a new language selector (ai_instrs/_.md)
-  SC.addNewLanguageSelector = function() {
+  // Add a new language selector (ai_instrs/Описание расширения.md)
+  SC.addNewLanguageSelector = function () {
     const availTracks = SC.getAvailableVideoTracks ? SC.getAvailableVideoTracks() : [];
     const nextLangCode = SC.getSuggestedTargetLang ? SC.getSuggestedTargetLang() : 'en';
 
@@ -51,14 +51,14 @@
     ]);
   }
 
-  SC.renderLanguageList = function(force = false) {
+  SC.renderLanguageList = function (force = false) {
     if (!SC.shadowRoot) return;
     const container = SC.shadowRoot.getElementById('sc-lang-list');
     if (!container) return;
     const availTracks = SC.getAvailableVideoTracks ? SC.getAvailableVideoTracks() : [];
     // Replacing a native select closes its popup, even while the pointer is over it.
     if (renderedList === container && renderedSignature === getListSignature(availTracks) &&
-        SC.state.languages.every((item, index) => item === renderedItems[index])) return;
+      SC.state.languages.every((item, index) => item === renderedItems[index])) return;
     const focused = SC.shadowRoot.activeElement;
     if (!force && focused?.tagName === 'SELECT' && container.contains(focused)) {
       if (deferredSelect !== focused) {
@@ -136,11 +136,11 @@
         }
       });
 
-      // Drag and order controls (ai_instrs/_.md:48-51)
+      // Drag and order controls (ai_instrs/Описание расширения.md:48-51)
       const orderControls = document.createElement('div');
       orderControls.className = 'sc-lang-order-wrap';
 
-      // Element for grab and toggle drag (ai_instrs/_.md:49)
+      // Element for grab and toggle drag (ai_instrs/Описание расширения.md:49)
       const dragHandle = document.createElement('span');
       dragHandle.className = 'sc-lang-drag';
       dragHandle.title = 'Зажмите для перетаскивания (или клик для переключения режима перетаскивания)';
@@ -157,7 +157,7 @@
         if (e.dataTransfer.setDragImage) {
           try {
             e.dataTransfer.setDragImage(row, 15, 15);
-          } catch (_) {}
+          } catch (_) { }
         }
       });
 
@@ -192,7 +192,7 @@
       });
       orderControls.appendChild(dragHandle);
 
-      // Order arrows: single full-size button for first (▼) and last (▲), two separate arrows (▲/▼) for middle (ai_instrs/_.md:51)
+      // Order arrows: single full-size button for first (▼) and last (▲), two separate arrows (▲/▼) for middle (ai_instrs/Описание расширения.md:51)
       if (SC.state.languages.length > 1) {
         const isFirst = index === 0;
         const isLast = index === SC.state.languages.length - 1;
@@ -275,7 +275,7 @@
 
       row.appendChild(orderControls);
 
-      // Visibility toggle button (ai_instrs/_.md)
+      // Visibility toggle button (ai_instrs/Описание расширения.md)
       const visBtn = document.createElement('button');
       visBtn.type = 'button';
       visBtn.className = `sc-lang-vis ${item.visible ? '' : 'sc-hidden-vis'}`;
@@ -289,7 +289,7 @@
       });
       row.appendChild(visBtn);
 
-      // Styles button for current language selector (ai_instrs/_.md)
+      // Styles button for current language selector (ai_instrs/Описание расширения.md)
       const styleBtn = document.createElement('button');
       styleBtn.type = 'button';
       styleBtn.className = 'sc-lang-style-btn';
@@ -439,7 +439,7 @@
         });
         controls.appendChild(targetSelect);
 
-        // Translation engine select (ai_instrs/_.md:21-25)
+        // Translation engine select (ai_instrs/Описание расширения.md:21-25)
         const engines = (SC.getAvailableEngines ? SC.getAvailableEngines() : SC.TRANSLATION_ENGINES) || [
           { id: 'google', name: 'Google', maxChars: 1800 },
           { id: 'yandex', name: 'Yandex', maxChars: 10000 },
@@ -460,7 +460,7 @@
           engineSelect.appendChild(opt);
         });
 
-        // Buffer input in characters (ai_instrs/_.md:25)
+        // Buffer input in characters (ai_instrs/Описание расширения.md:25)
         const getEngineMax = (eng) => (SC.getEngineMaxChars ? SC.getEngineMaxChars(eng) : (eng === 'yandex' ? 10000 : (eng === 'chrome' ? 4000 : 1800)));
         const engineMax = getEngineMax(item.engine);
         const defaultChars = SC.getDefaultBufferChars ? SC.getDefaultBufferChars(item.engine) : Math.min(1000, engineMax);
