@@ -213,3 +213,61 @@ test('selector buffers and engine maxima bound each refill independently', async
   await flush();
   assert.equal(page.calls.fetch.length, 2);
 });
+
+test('a late incremental caption translation cannot replace its newer text', async () => {
+  const { SC, line, calls } = createPage({ enabled: true, runtime: true });
+  SC.translateLine(line);
+  line.text = 'Current line extended';
+  SC.translateLine(line);
+  calls.messages[1].callback({ success: true, translated: 'New text' });
+  await flush();
+  calls.messages[0].callback({ success: true, translated: 'Old text' });
+  await flush();
+  assert.equal(line.translations.translation, 'New text');
+  assert.equal(calls.ui, 1);
+});
+
+test('changing a selector clears the old result and rejects its late response', async () => {
+  const { SC, line, item, calls } = createPage({ enabled: true, runtime: true });
+  SC.translateLine(line);
+  line.translations[item.id] = 'Previous result';
+  item.targetLang = 'de';
+  SC.retranslateItem(item);
+  assert.equal(line.translations[item.id], undefined);
+  calls.messages[0].callback({ success: true, translated: 'Old Russian' });
+  await flush();
+  assert.equal(line.translations[item.id], undefined);
+  calls.messages[1].callback({ success: true, translated: 'New German' });
+  await flush();
+  assert.equal(line.translations[item.id], 'New German');
+});
+
+test('selectors with the same target language keep independent results', async () => {
+  const { SC, line, item, calls } = createPage({ enabled: true, runtime: true });
+  const other = { ...item, id: 'other', sourceTrack: 'yt:es' };
+  SC.state.languages.push(other);
+  line.trackTexts = { 'yt:en': 'English source', 'yt:es': 'Spanish source' };
+  SC.translateLine(line);
+  calls.messages[1].callback({ success: true, translated: 'Spanish translation' });
+  await flush();
+  assert.equal(line.translations[item.id], undefined);
+  assert.equal(line.translations.other, 'Spanish translation');
+  assert.equal(line.translations.ru, undefined);
+  calls.messages[0].callback({ success: true, translated: 'English translation' });
+  await flush();
+  assert.equal(line.translations[item.id], 'English translation');
+  assert.equal(line.translations.other, 'Spanish translation');
+});
+
+test('a track gap invalidates pending work without translating another track', async () => {
+  const { SC, line, item, calls } = createPage({ enabled: true, runtime: true });
+  line.trackTexts['yt:en'] = line.text;
+  SC.translateLine(line);
+  line.trackTexts['yt:en'] = '';
+  SC.translateLine(line);
+  assert.equal(line.translations[item.id], '');
+  calls.messages[0].callback({ success: true, translated: 'Expired source' });
+  await flush();
+  assert.equal(line.translations[item.id], '');
+  assert.equal(calls.messages.length, 1);
+});

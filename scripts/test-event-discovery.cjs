@@ -228,3 +228,110 @@ test('playback checks the translation reserve before displaying cues and on rate
   video.emit('ratechange');
   assert.deepEqual(events, [['prefetch', 0.5]]);
 });
+
+function createTimedPlayer() {
+  const page = createPage();
+  const { SC, document, load, hookVideo } = page;
+  load('modules/capturers/browser/html5/index.js');
+  const video = new Surface();
+  Object.assign(video, { ownerDocument: document, currentTime: 0, playbackRate: 1, paused: false });
+  video.textTracks = [
+    { language: 'en', mode: 'hidden', cues: [], addEventListener() {} },
+    { language: 'ru', mode: 'hidden', cues: [], addEventListener() {} }
+  ];
+  video.textTracks.addEventListener = () => {};
+  SC.getActiveVideo = () => video;
+  SC.state = { languages: [
+    { id: 'en', mode: 'track', trackId: 'track:en', visible: true },
+    { id: 'ru', mode: 'track', trackId: 'track:ru', visible: true }
+  ], lines: [], currentActiveLine: null };
+  SC.cleanText = text => (text || '').trim();
+  SC.formatTime = String;
+  SC.broadcastLineUpdate = () => {};
+  hookVideo(video);
+  return { ...page, video, tracks: video.textTracks };
+}
+
+test('secondary tracks refresh during a long primary cue and gaps clear old text', () => {
+  const { SC, video, tracks } = createTimedPlayer();
+  tracks[0].cues = [{ startTime: 0, endTime: 10, text: 'English' }];
+  tracks[1].cues = [{ startTime: 1, endTime: 2, text: 'Русский' }];
+  video.emit('timeupdate');
+  assert.equal(SC.state.currentActiveLine.trackTexts['track:ru'], '');
+  video.currentTime = 1;
+  video.emit('timeupdate');
+  assert.equal(SC.state.currentActiveLine.trackTexts['track:ru'], 'Русский');
+  video.currentTime = 2;
+  video.emit('timeupdate');
+  assert.equal(SC.state.currentActiveLine.trackTexts['track:ru'], '');
+  assert.equal(SC.state.lines.length, 1);
+  assert.equal(SC.state.overlayFadeTimeout, undefined, 'long timed cue must not disappear after five seconds');
+});
+
+test('separate cues with the same prefix are not mistaken for streaming updates', () => {
+  const { SC, video, tracks } = createTimedPlayer();
+  tracks[0].cues = [
+    { startTime: 0, endTime: 1, text: 'Word' },
+    { startTime: 1, endTime: 2, text: 'Word longer' }
+  ];
+  video.emit('timeupdate');
+  const first = SC.state.currentActiveLine;
+  video.currentTime = 1;
+  video.emit('timeupdate');
+  assert.equal(first.text, 'Word');
+  assert.equal(SC.state.currentActiveLine.text, 'Word longer');
+  assert.equal(SC.state.lines.length, 2);
+});
+
+test('stale native activeCues do not flash an expired cue at a boundary', () => {
+  const { SC, video, tracks } = createTimedPlayer();
+  const oldCue = { startTime: 0, endTime: 1, text: 'Old cue' };
+  tracks[0].cues = [oldCue, { startTime: 1, endTime: 2, text: 'New cue' }];
+  tracks[0].activeCues = [oldCue];
+  video.currentTime = 1;
+  assert.equal(SC.getHTML5ActiveCueAtTime(video, 1, 'track:en').text, 'New cue');
+  assert.equal(SC.getHTML5TrackTextAtTime('track:en', 1, video), 'New cue');
+  tracks[0].cues[0].endTime = 1.5;
+  assert.equal(SC.getHTML5ActiveCueAtTime(video, 1, 'track:en').text, 'New cue', 'overlapping old cues must yield to the newer cue');
+});
+
+test('a timed cue gap cannot resurrect stale player DOM text', () => {
+  const { SC, video, tracks } = createTimedPlayer();
+  tracks[0].cues = [
+    { startTime: 0, endTime: 1, text: 'Timed cue' },
+    { startTime: 5, endTime: 6, text: 'Next cue' }
+  ];
+  SC.getDOMSubtitleText = () => 'Stale player text';
+  video.emit('timeupdate');
+  video.currentTime = 2;
+  video.emit('timeupdate');
+  assert.equal(SC.state.currentActiveLine, null);
+  assert.equal(SC.state.lines.length, 1);
+  video.emit('seeked');
+  assert.equal(SC.state.currentActiveLine, null);
+});
+
+test('a secondary track stays visible through gaps in the primary track', () => {
+  const { SC, video, tracks } = createTimedPlayer();
+  tracks[0].cues = [{ startTime: 0, endTime: 1, text: 'English' }];
+  tracks[1].cues = [{ startTime: 0, endTime: 3, text: 'Русский' }];
+  video.emit('timeupdate');
+  video.currentTime = 1;
+  video.emit('timeupdate');
+  assert.equal(SC.state.currentActiveLine.trackTexts['track:en'], '');
+  assert.equal(SC.state.currentActiveLine.trackTexts['track:ru'], 'Русский');
+  video.emit('seeked');
+  assert.equal(SC.state.currentActiveLine.trackTexts['track:ru'], 'Русский');
+});
+
+test('custom tracks select the newer overlapping cue and exclude the end boundary', () => {
+  const { SC, load } = createPage();
+  load('modules/capturers/platform_adapters/custom/index.js');
+  const cues = [{ start: 0, end: 2, text: 'Old' }, { start: 1, end: 3, text: 'New' }];
+  SC.customActiveCues = cues;
+  SC.customTrackCues.set('custom:en', cues);
+  SC.cleanText = text => text;
+  assert.equal(SC.getCustomActiveCueAtTime(1).text, 'New');
+  assert.equal(SC.getCustomTrackTextAtTime('custom:en', 1), 'New');
+  assert.equal(SC.getCustomTrackTextAtTime('custom:en', 3), null);
+});

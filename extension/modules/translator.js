@@ -9,8 +9,56 @@
 
   const inFlightRequests = new Map();
   const prefetchDurations = new Map();
+  const lineRequests = new WeakMap();
   let activityGeneration = 0;
   const translationsEnabled = () => SC.state?.subtitlesEnabled === true;
+
+  function translationContext(line, item) {
+    const sourceTrack = (item.sourceTrack && item.sourceTrack !== 'auto') ? item.sourceTrack
+      : ((item.sourceFrom && item.sourceFrom !== 'auto') ? item.sourceFrom : getSublistDefaultTrack());
+    const sourceText = SC.cleanText(line.trackTexts && Object.hasOwn(line.trackTexts, sourceTrack)
+      ? line.trackTexts[sourceTrack] : line.text);
+    const sourceLang = SC.resolveTrackLang ? SC.resolveTrackLang(sourceTrack) : 'auto';
+    const targetLang = item.targetLang || item.lang;
+    const normalize = lang => SC.normalizeLangCode ? SC.normalizeLangCode(lang) : lang;
+    const source = normalize(sourceLang);
+    const target = normalize(targetLang);
+    const engine = item.engine || 'google';
+    return { sourceText, source, target, engine,
+      key: JSON.stringify([sourceTrack, sourceText, source, target, engine]) };
+  }
+
+  function translateItemLine(line, item, force = false) {
+    const context = translationContext(line, item);
+    let requests = lineRequests.get(line);
+    if (!requests) lineRequests.set(line, requests = new Map());
+    const previous = requests.get(item.id);
+    if (!force && previous?.key === context.key && previous.generation === activityGeneration &&
+        (previous.pending || Object.hasOwn(line.translations, item.id))) return;
+
+    const request = { key: context.key, generation: activityGeneration, pending: true };
+    requests.set(item.id, request);
+    delete line.translations[item.id];
+    const isCurrent = () => translationsEnabled() && request.generation === activityGeneration &&
+      requests.get(item.id) === request && SC.state.languages.includes(item) &&
+      item.mode !== 'track' && translationContext(line, item).key === request.key;
+    const commit = text => {
+      if (!isCurrent()) return;
+      request.pending = false;
+      line.translations[item.id] = text || '';
+      if (SC.updateTranslationInDOM) SC.updateTranslationInDOM(line.id, item.id, text || '');
+      else if (SC.state.currentActiveLine === line && SC.updateVideoOverlayContent) SC.updateVideoOverlayContent();
+    };
+    if (!context.sourceText || !context.target) { commit(''); return; }
+    if (context.source !== 'auto' && context.source === context.target) { commit(context.sourceText); return; }
+    const cacheKey = `${context.engine}_${context.source}_${context.target}_${context.sourceText}`;
+    if (SC.state.translationCache.has(cacheKey)) {
+      commit(SC.state.translationCache.get(cacheKey));
+    } else {
+      SC.fetchTranslation(context.sourceText, context.target, context.source, context.engine)
+        .then(text => commit(text !== context.sourceText ? text : ''), () => commit(''));
+    }
+  }
 
   // Translate text via background script or client APIs with engine support (Google, Yandex, Chrome)
   SC.fetchTranslation = async function(text, targetLang, sourceLang = 'auto', engine = 'google') {
@@ -297,137 +345,22 @@
     });
   };
 
-  // Re-translate lines for a specific language configuration item
+  // Each selector owns its result; late requests cannot overwrite a newer cue or configuration.
   SC.retranslateItem = function(item) {
-    if (!translationsEnabled()) return;
-    const generation = activityGeneration;
-    if (!item || item.mode === 'track') return;
-    const defaultSourceTrack = getSublistDefaultTrack();
-    const sourceTrack = (item.sourceTrack && item.sourceTrack !== 'auto')
-      ? item.sourceTrack
-      : ((item.sourceFrom && item.sourceFrom !== 'auto') ? item.sourceFrom : defaultSourceTrack);
-    const sourceLang = SC.resolveTrackLang ? SC.resolveTrackLang(sourceTrack) : 'auto';
-    const targetLang = item.targetLang || item.lang;
-    if (!targetLang) return;
-
-    const normSourceLang = SC.normalizeLangCode ? SC.normalizeLangCode(sourceLang) : sourceLang;
-    const normTargetLang = SC.normalizeLangCode ? SC.normalizeLangCode(targetLang) : targetLang;
-    const engine = item.engine || 'google';
-
-    SC.state.lines.forEach(l => {
-      let sourceText = l.text;
-      if (sourceTrack && sourceTrack !== 'auto' && l.trackTexts && l.trackTexts[sourceTrack]) {
-        sourceText = l.trackTexts[sourceTrack];
-      }
-      sourceText = SC.cleanText(sourceText);
-      if (!sourceText) return;
-
-      if (!l.translations) l.translations = {};
-
-      if (normSourceLang !== 'auto' && normTargetLang !== 'auto' && normSourceLang === normTargetLang) {
-        l.translations[item.id] = sourceText;
-        l.translations[normTargetLang] = sourceText;
-        if (SC.updateTranslationInDOM) {
-          SC.updateTranslationInDOM(l.id, item.id, sourceText);
-        }
-        return;
-      }
-
-      const cacheKey = `${engine}_${normSourceLang}_${normTargetLang}_${sourceText}`;
-      if (SC.state.translationCache.has(cacheKey)) {
-        const trans = SC.state.translationCache.get(cacheKey);
-        l.translations[item.id] = trans;
-        l.translations[normTargetLang] = trans;
-        if (SC.updateTranslationInDOM) {
-          SC.updateTranslationInDOM(l.id, item.id, trans);
-        }
-      } else {
-        SC.fetchTranslation(sourceText, normTargetLang, normSourceLang, engine).then(trans => {
-          if (!translationsEnabled() || generation !== activityGeneration) return;
-          if (trans && (trans !== sourceText || normSourceLang === normTargetLang)) {
-            l.translations[item.id] = trans;
-            l.translations[normTargetLang] = trans;
-            if (SC.updateTranslationInDOM) {
-              SC.updateTranslationInDOM(l.id, item.id, trans);
-            }
-            if (SC.updateVideoOverlayContent && SC.state.currentActiveLine && SC.state.currentActiveLine.id === l.id) {
-              SC.updateVideoOverlayContent();
-            }
-          } else {
-            l.translations[item.id] = '';
-            if (SC.updateVideoOverlayContent && SC.state.currentActiveLine && SC.state.currentActiveLine.id === l.id) {
-              SC.updateVideoOverlayContent();
-            }
-          }
-        });
-      }
+    if (!translationsEnabled() || !item || item.mode === 'track') return;
+    SC.state.lines.forEach(line => {
+      if (!line.translations) line.translations = {};
+      translateItemLine(line, item, true);
     });
+    if (SC.updateVideoOverlayContent) SC.updateVideoOverlayContent();
   };
 
-  // Translate a single subtitle line for all active translation items
   SC.translateLine = function(line) {
-    if (!translationsEnabled()) return;
-    const generation = activityGeneration;
-    if (!line || !line.text) return;
+    if (!translationsEnabled() || !line || !line.text) return;
     if (!line.translations) line.translations = {};
-
-    const defaultSourceTrack = getSublistDefaultTrack();
-
-    SC.state.languages.forEach(langItem => {
-      if ((langItem.mode === 'trans' || langItem.type === 'translation') && langItem.mode !== 'track') {
-        const langCode = langItem.targetLang || langItem.lang;
-        if (!langCode) return;
-
-        const sourceTrack = (langItem.sourceTrack && langItem.sourceTrack !== 'auto')
-          ? langItem.sourceTrack
-          : ((langItem.sourceFrom && langItem.sourceFrom !== 'auto') ? langItem.sourceFrom : defaultSourceTrack);
-
-        const sourceLang = SC.resolveTrackLang ? SC.resolveTrackLang(sourceTrack) : 'auto';
-
-        let sourceText = line.text;
-        if (sourceTrack && sourceTrack !== 'auto' && line.trackTexts && line.trackTexts[sourceTrack]) {
-          sourceText = line.trackTexts[sourceTrack];
-        }
-        sourceText = SC.cleanText(sourceText);
-        if (!sourceText) return;
-
-        const normSourceLang = SC.normalizeLangCode ? SC.normalizeLangCode(sourceLang) : sourceLang;
-        const normTargetLang = SC.normalizeLangCode ? SC.normalizeLangCode(langCode) : langCode;
-        const engine = langItem.engine || 'google';
-
-        if (normSourceLang !== 'auto' && normTargetLang !== 'auto' && normSourceLang === normTargetLang) {
-          line.translations[langItem.id] = sourceText;
-          line.translations[normTargetLang] = sourceText;
-          return;
-        }
-
-        if (!line.translations[langItem.id]) {
-          const cacheKey = `${engine}_${normSourceLang}_${normTargetLang}_${sourceText}`;
-          if (SC.state.translationCache.has(cacheKey)) {
-            const cached = SC.state.translationCache.get(cacheKey);
-            line.translations[langItem.id] = cached;
-            line.translations[normTargetLang] = cached;
-          } else {
-            SC.fetchTranslation(sourceText, normTargetLang, normSourceLang, engine).then(trans => {
-              if (!translationsEnabled() || generation !== activityGeneration) return;
-              if (trans && (trans !== sourceText || normSourceLang === normTargetLang)) {
-                line.translations[langItem.id] = trans;
-                line.translations[normTargetLang] = trans;
-                if (SC.updateTranslationInDOM) {
-                  SC.updateTranslationInDOM(line.id, langItem.id, trans);
-                }
-                if (SC.updateVideoOverlayContent && SC.state.currentActiveLine && SC.state.currentActiveLine.id === line.id) {
-                  SC.updateVideoOverlayContent();
-                }
-              } else {
-                line.translations[langItem.id] = '';
-                if (SC.updateVideoOverlayContent && SC.state.currentActiveLine && SC.state.currentActiveLine.id === line.id) {
-                  SC.updateVideoOverlayContent();
-                }
-              }
-            });
-          }
-        }
+    SC.state.languages.forEach(item => {
+      if ((item.mode === 'trans' || item.type === 'translation') && item.mode !== 'track') {
+        translateItemLine(line, item);
       }
     });
   };

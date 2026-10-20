@@ -122,9 +122,25 @@
 
 .sc-vol-text {
   display: inline-block;
+  min-height: 1.35em;
+  line-height: 1.35 !important;
   color: #ffffff;
   word-break: break-word !important;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+
+/* Keep each visible selector's place even when its track has a gap or translation failed. */
+.sc-vol-empty .sc-vol-text,
+.sc-vol-empty .sc-vol-tag {
+  visibility: hidden !important;
+}
+
+.sc-vol-reserve { visibility: hidden !important; }
+.sc-vol-pending { position: relative; }
+.sc-vol-pending .sc-vol-loading {
+  position: absolute;
+  left: 0;
+  top: 0.175em;
 }
 
 /* Loading Spinner Indicator (ai_instrs/Описание расширения.md:48) */

@@ -6,6 +6,8 @@
 (() => {
   window.__SC = window.__SC || {};
   const SC = window.__SC;
+  const slotTexts = new Map();
+  let slotVideo = null;
 
   SC.overlayEl = null;
   SC.videoResizeObserver = null;
@@ -226,6 +228,19 @@
 
     const video = SC.getLocalVideo ? SC.getLocalVideo() : document.querySelector('video');
     const preview = Boolean(SC.subtitleTestMode || (SC.mobilePreview && SC.isMobilePanel?.()));
+    if (video !== slotVideo) { slotTexts.clear(); slotVideo = video; }
+    for (const id of slotTexts.keys()) {
+      if (!SC.state.languages.some(item => item.id === id)) slotTexts.delete(id);
+    }
+    const renderSlotText = (item, text, pending, spinner) => {
+      if (text) {
+        if (!preview) slotTexts.set(item.id, text);
+        return SC.escapeHtml(text);
+      }
+      // Retain the previous wrapping while its slot is empty; never expose the old text.
+      const reserve = SC.escapeHtml(slotTexts.get(item.id) || '\u00a0');
+      return `<span class="sc-vol-reserve" aria-hidden="true">${reserve}</span>${pending ? spinner : ''}`;
+    };
     const activeLine = (SC.subtitleTestMode ? null : SC.state.currentActiveLine) || (preview ? {
       text: 'Пример субтитров для настройки',
       translations: Object.fromEntries((SC.state.languages || []).map(item => [item.id, 'Subtitle preview / Пример перевода']))
@@ -259,14 +274,12 @@
 
       if (item.mode === 'track' || (!item.mode && item.type === 'source')) {
         const trackVal = item.trackId || item.lang || 'auto';
-        let trackText = (activeLine.trackTexts && activeLine.trackTexts[trackVal])
-          ? activeLine.trackTexts[trackVal]
-          : activeLine.text;
-        if (SC.subtitleTestMode) trackText = sampleText(item);
+        let trackText = trackVal === 'auto' ? activeLine.text : (activeLine.trackTexts?.[trackVal] || '');
+        if (preview) trackText = sampleText(item);
         trackText = (trackText || '').trim();
 
         const isTrackLoading = SC.isTrackLoading ? SC.isTrackLoading(trackVal) : false;
-        if (!trackText && !isTrackLoading) return;
+        const isEmpty = !trackText && !isTrackLoading;
 
         const found = availTracks.find(a => a.value === trackVal);
         let tag = 'ТРЕК';
@@ -337,17 +350,15 @@
         const tagHTML = showTags ? `<span class="sc-vol-tag" style="font-size: ${lineFontSize}px !important;">${SC.escapeHtml(tag)}</span>` : '';
         const spinnerHTML = SC.getLoadingSpinnerHtml ? SC.getLoadingSpinnerHtml() : '<span class="sc-vol-loading"><span class="sc-loading-spinner"></span></span>';
         entries.push(`
-          <div class="sc-vol-line sc-vol-track" style="${lineAlignStyle}">
+          <div class="sc-vol-line sc-vol-track${isEmpty ? ' sc-vol-empty' : ''}" data-selector-id="${SC.escapeHtml(item.id)}" style="${lineAlignStyle}">
             ${tagHTML}
-            <span class="sc-vol-text" ${textStyleAttr}>${trackText ? SC.escapeHtml(trackText) : spinnerHTML}</span>
+            <span class="sc-vol-text${!trackText && isTrackLoading ? ' sc-vol-pending' : ''}" ${textStyleAttr}>${renderSlotText(item, trackText, isTrackLoading, spinnerHTML)}</span>
           </div>
         `);
       } else {
         const targetLang = item.targetLang || item.lang || 'en';
-        const transText = SC.subtitleTestMode ? sampleText(item) : activeLine.translations
-          ? (activeLine.translations[item.id] || activeLine.translations[targetLang] || null)
-          : null;
-        if (transText !== null && !transText.trim()) return;
+        const transText = preview ? sampleText(item) : (activeLine.translations?.[item.id] ?? null);
+        const isEmpty = transText !== null && !transText.trim();
 
         // Resolve effective style: inherit from globalStyles or use individual override (ai_instrs/Описание расширения.md:22-42)
         const gStyles = SC.state.globalStyles || {};
@@ -410,9 +421,9 @@
         const tagHTML = showTags ? `<span class="sc-vol-tag" style="font-size: ${lineFontSize}px !important;">${tag}</span>` : '';
         const spinnerHTML = SC.getLoadingSpinnerHtml ? SC.getLoadingSpinnerHtml() : '<span class="sc-vol-loading"><span class="sc-loading-spinner"></span></span>';
         entries.push(`
-          <div class="sc-vol-line sc-vol-trans" style="${lineAlignStyle}">
+          <div class="sc-vol-line sc-vol-trans${isEmpty ? ' sc-vol-empty' : ''}" data-selector-id="${SC.escapeHtml(item.id)}" style="${lineAlignStyle}">
             ${tagHTML}
-            <span class="sc-vol-text" ${textStyleAttr}>${transText ? SC.escapeHtml(transText) : spinnerHTML}</span>
+            <span class="sc-vol-text${transText === null ? ' sc-vol-pending' : ''}" ${textStyleAttr}>${renderSlotText(item, transText, transText === null, spinnerHTML)}</span>
           </div>
         `);
       }

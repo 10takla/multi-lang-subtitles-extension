@@ -395,6 +395,7 @@
    * Collect upcoming YouTube cues within bufferSeconds ahead of currentTime for prefetching.
    */
   SC.getUpcomingYouTubeCues = function(currentTime, bufferSeconds = 60, targetTrackId = null) {
+    if (targetTrackId && targetTrackId !== 'auto' && !targetTrackId.startsWith('yt:')) return [];
     const maxTime = currentTime + bufferSeconds;
     const list = [];
     const seen = new Set();

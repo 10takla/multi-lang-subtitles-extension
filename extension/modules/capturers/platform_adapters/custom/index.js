@@ -248,7 +248,7 @@
     if (!trackId || !trackId.startsWith('custom:')) return null;
     const cues = SC.customTrackCues.get(trackId);
     if (cues && cues.length > 0) {
-      const match = cues.find(c => time >= c.start - 0.05 && time <= c.end + 0.05);
+      const match = cues.filter(c => time >= c.start && time < c.end).sort((a, b) => b.start - a.start)[0];
       if (match) return SC.cleanText ? SC.cleanText(match.text) : match.text;
     }
     return null;
@@ -295,7 +295,7 @@
    */
   SC.getCustomActiveCueAtTime = function(t) {
     if (SC.customActiveCues && SC.customActiveCues.length > 0) {
-      const match = SC.customActiveCues.find(c => t >= c.start && t <= c.end);
+      const match = SC.customActiveCues.filter(c => t >= c.start && t < c.end).sort((a, b) => b.start - a.start)[0];
       if (match && match.text && match.text.trim()) {
         return { text: match.text.trim(), start: match.start };
       }

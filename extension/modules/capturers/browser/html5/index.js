@@ -38,6 +38,16 @@
     return tracks;
   };
 
+  function findCurrentCue(track, time) {
+    let match = null;
+    // activeCues can lag behind currentTime during seeking and cuechange events.
+    for (const cue of Array.from(track.cues?.length ? track.cues : (track.activeCues || []))) {
+      if (time >= cue.startTime && time < cue.endTime &&
+          (!match || cue.startTime >= match.startTime)) match = cue;
+    }
+    return match;
+  }
+
   /**
    * Retrieves text from HTML5 track at a given timestamp.
    */
@@ -47,14 +57,9 @@
     for (let i = 0; i < video.textTracks.length; i++) {
       const tr = video.textTracks[i];
       const val = `track:${tr.language || i}`;
-      if (val === trackId && tr.cues) {
-        for (let j = 0; j < tr.cues.length; j++) {
-          const c = tr.cues[j];
-          if (time >= c.startTime - 0.05 && time <= c.endTime + 0.05) {
-            const raw = c.text || (c.getCueAsHTML ? c.getCueAsHTML().textContent : '');
-            return SC.cleanText(raw);
-          }
-        }
+      if (val === trackId) {
+        const cue = findCurrentCue(tr, time);
+        if (cue) return SC.cleanText(cue.text || (cue.getCueAsHTML ? cue.getCueAsHTML().textContent : ''));
       }
     }
     return null;
@@ -110,28 +115,11 @@
         continue;
       }
 
-      // Fast path: check native activeCues first
-      if (tr.activeCues && tr.activeCues.length > 0) {
-        const c = tr.activeCues[0];
-        const raw = c.text || (c.getCueAsHTML ? c.getCueAsHTML().textContent : '');
+      const cue = findCurrentCue(tr, t);
+      if (cue) {
+        const raw = cue.text || (cue.getCueAsHTML ? cue.getCueAsHTML().textContent : '');
         const clean = SC.cleanText ? SC.cleanText(raw) : (raw || '').trim();
-        if (clean) {
-          return { text: clean, start: c.startTime };
-        }
-      }
-
-      // Fallback path: search tr.cues
-      if (tr.cues && tr.cues.length > 0) {
-        for (let j = 0; j < tr.cues.length; j++) {
-          const c = tr.cues[j];
-          if (t >= c.startTime && t <= c.endTime) {
-            const raw = c.text || (c.getCueAsHTML ? c.getCueAsHTML().textContent : '');
-            const clean = SC.cleanText ? SC.cleanText(raw) : (raw || '').trim();
-            if (clean) {
-              return { text: clean, start: c.startTime };
-            }
-          }
-        }
+        if (clean) return { text: clean, start: cue.startTime };
       }
     }
     return null;
@@ -160,14 +148,8 @@
         return;
       }
 
-      if (track.activeCues && track.activeCues.length > 0) {
-        for (let i = 0; i < track.activeCues.length; i++) {
-          const cue = track.activeCues[i];
-          const raw = cue.text || (cue.getCueAsHTML ? cue.getCueAsHTML().textContent : '');
-          if (!raw) continue;
-          if (SC.addSubtitleLine) SC.addSubtitleLine(raw, video.currentTime);
-        }
-      }
+      const cue = SC.getHTML5ActiveCueAtTime(video, video.currentTime, primaryTrackVal);
+      if (cue && SC.addSubtitleLine) SC.addSubtitleLine(cue.text, cue.start);
     };
 
     track.addEventListener('cuechange', handleCueChange);

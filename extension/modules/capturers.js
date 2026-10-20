@@ -234,6 +234,8 @@
     if (SC.isVideoStoppedOrTimelineStill(video)) {
       return;
     }
+    // Timed tracks are cleared by their cue boundaries, not an unrelated five-second timer.
+    if (SC.getUpcomingCues(video?.currentTime || 0, 0).some(cue => cue.text === targetLine.text)) return;
 
     SC.state.overlayFadeTimeout = setTimeout(() => {
       const v = SC.getActiveVideo();
@@ -246,6 +248,38 @@
         if (SC.updateVideoOverlayContent) SC.updateVideoOverlayContent();
       }
     }, 5000);
+  };
+
+  // Refresh every requested track at the playback position, including empty gaps.
+  SC.refreshLineTrackTexts = function(line, time) {
+    const tracks = new Set();
+    for (const item of SC.state.languages) {
+      const track = (item.mode === 'track' || item.type === 'source')
+        ? (item.trackId || item.lang) : (item.sourceTrack || item.sourceFrom);
+      if (track && track !== 'auto') tracks.add(track);
+    }
+    const defaultTrack = SC.getAvailableVideoTracks()[0]?.value;
+    if (defaultTrack) tracks.add(defaultTrack);
+    const next = {};
+    for (const track of tracks) next[track] = SC.getTrackTextAtTime(track, time) || '';
+    const previous = line.trackTexts || {};
+    const changed = Object.keys(previous).length !== tracks.size ||
+      [...tracks].some(track => previous[track] !== next[track]);
+    line.trackTexts = next;
+    return changed;
+  };
+
+  // Other selected tracks may still have a cue while the primary track is silent.
+  SC.getOtherSelectedActiveCue = function(time) {
+    for (const item of SC.state.languages) {
+      if (item.visible === false) continue;
+      const track = (item.mode === 'track' || item.type === 'source')
+        ? (item.trackId || item.lang) : (item.sourceTrack || item.sourceFrom || 'auto');
+      const cue = SC.getUpcomingCues(time, 0, track).filter(c => c.start <= time && time < c.end)
+        .sort((a, b) => b.start - a.start)[0];
+      if (cue) return cue;
+    }
+    return null;
   };
 
   /**
@@ -268,11 +302,14 @@
     const now = Date.now();
 
     const lastLine = SC.state.lines.length > 0 ? SC.state.lines[SC.state.lines.length - 1] : null;
+    const sameCue = lastLine && (videoTimestamp === null || Math.abs(currentVideoTime - lastLine.rawTime) < 0.05);
+    const trackTime = activeVideo ? activeVideo.currentTime : currentVideoTime;
 
     // Check if identical to the last line
-    if (lastLine && lastLine.text === text) {
+    if (sameCue && lastLine.text === text) {
       if ((now - lastLine.timestamp) < 6000 || Math.abs(currentVideoTime - lastLine.rawTime) < 8) {
         lastLine.timestamp = now;
+        if (SC.refreshLineTrackTexts(lastLine, trackTime) && SC.translateLine) SC.translateLine(lastLine);
         SC.state.currentActiveLine = lastLine;
         if (SC.updateVideoOverlayContent) SC.updateVideoOverlayContent();
         SC.scheduleOverlayFade(lastLine);
@@ -282,23 +319,13 @@
 
     // Handle streaming / incremental captions
     if (
-      lastLine &&
+      sameCue &&
       text.startsWith(lastLine.text) &&
       (now - lastLine.timestamp) < 3000
     ) {
       lastLine.text = text;
       lastLine.translations = {};
-      if (!lastLine.trackTexts) lastLine.trackTexts = {};
-
-      SC.state.languages.forEach(item => {
-        const neededTrack = (item.mode === 'track' || item.type === 'source')
-          ? (item.trackId || item.lang)
-          : ((item.sourceTrack && item.sourceTrack !== 'auto') ? item.sourceTrack : item.sourceFrom);
-        if (neededTrack && neededTrack !== 'auto') {
-          const txt = SC.getTrackTextAtTime(neededTrack, currentVideoTime);
-          if (txt) lastLine.trackTexts[neededTrack] = txt;
-        }
-      });
+      SC.refreshLineTrackTexts(lastLine, trackTime);
 
       SC.state.lastAddedText = text;
       SC.state.lastAddedTime = now;
@@ -313,7 +340,7 @@
 
     // Skip if incoming text is just a prefix of an already recorded full sentence
     if (
-      lastLine &&
+      sameCue &&
       lastLine.text.startsWith(text) &&
       (now - lastLine.timestamp) < 3000
     ) {
@@ -331,15 +358,7 @@
       translations: {}
     };
 
-    SC.state.languages.forEach(item => {
-      const neededTrack = (item.mode === 'track' || item.type === 'source')
-        ? (item.trackId || item.lang)
-        : ((item.sourceTrack && item.sourceTrack !== 'auto') ? item.sourceTrack : item.sourceFrom);
-      if (neededTrack && neededTrack !== 'auto') {
-        const txt = SC.getTrackTextAtTime(neededTrack, currentVideoTime);
-        if (txt) newLine.trackTexts[neededTrack] = txt;
-      }
-    });
+    SC.refreshLineTrackTexts(newLine, trackTime);
 
     SC.state.lines.push(newLine);
 
@@ -533,7 +552,13 @@
       }
 
       // 4. Live DOM subtitle text fallback (for non-YouTube players)
-      if (!matchedText && SC.getDOMSubtitleText) {
+      const hasTimedCues = SC.ytActiveCues?.length || SC.customActiveCues?.length ||
+        Array.from(video.textTracks || []).some(track => track.cues?.length);
+      if (!matchedText && hasTimedCues) {
+        const match = SC.getOtherSelectedActiveCue(t);
+        if (match) { matchedText = match.text; matchedStart = match.start; }
+      }
+      if (!matchedText && !hasTimedCues && SC.getDOMSubtitleText) {
         const domText = SC.getDOMSubtitleText();
         if (domText) {
           matchedText = domText;
@@ -547,6 +572,9 @@
           lastMatchedCueText = matchedText;
           lastMatchedCueStart = matchedStart;
           SC.addSubtitleLine(matchedText, matchedStart);
+        } else if (SC.state.currentActiveLine && SC.refreshLineTrackTexts(SC.state.currentActiveLine, t)) {
+          if (SC.translateLine) SC.translateLine(SC.state.currentActiveLine);
+          if (SC.updateVideoOverlayContent) SC.updateVideoOverlayContent();
         }
       } else {
         // If video is stopped or timeline is not moving, subtitles must not disappear (ai_instrs/Описание расширения.md:44)
@@ -601,7 +629,14 @@
         }
       }
 
-      if (!matchedText && SC.getDOMSubtitleText) {
+      if (!matchedText) {
+        const match = SC.getOtherSelectedActiveCue(t);
+        if (match) { matchedText = match.text; matchedStart = match.start; }
+      }
+
+      const hasTimedCues = SC.ytActiveCues?.length || SC.customActiveCues?.length ||
+        Array.from(video.textTracks || []).some(track => track.cues?.length);
+      if (!matchedText && !hasTimedCues && SC.getDOMSubtitleText) {
         const domText = SC.getDOMSubtitleText();
         if (domText) {
           matchedText = domText;

@@ -386,9 +386,9 @@
       .map(l => {
         if (l.mode === 'track' || l.type === 'source') {
           const trackVal = l.trackId || l.lang || 'auto';
-          return (line.trackTexts && line.trackTexts[trackVal]) ? line.trackTexts[trackVal] : line.text;
+          return trackVal === 'auto' ? line.text : (line.trackTexts?.[trackVal] || '');
         }
-        return (line.translations && (line.translations[l.id] || line.translations[l.targetLang || l.lang])) || '';
+        return line.translations?.[l.id] || '';
       })
       .filter(Boolean)
       .join(' | ');
