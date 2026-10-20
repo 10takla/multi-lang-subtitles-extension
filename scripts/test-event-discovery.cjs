@@ -201,3 +201,30 @@ test('custom configs are parsed again only when their script text changes', () =
   assert.ok(page.parseCalls > firstCalls);
   assert.deepEqual(loaded, ['https://example.test/one.vtt', 'https://example.test/two.vtt']);
 });
+
+test('playback checks the translation reserve before displaying cues and on rate changes', () => {
+  const { SC, document, hookVideo } = createPage();
+  const video = new Surface();
+  Object.assign(video, { ownerDocument: document, currentTime: 0, playbackRate: 1 });
+  SC.state = { languages: [] };
+  SC.getActiveVideo = () => video;
+  const events = [];
+  SC.prefetchUpcomingTranslations = time => events.push(['prefetch', time]);
+  SC.getYouTubeActiveCueAtTime = time => ({ text: `Cue ${time}`, start: time });
+  SC.addSubtitleLine = () => events.push(['display']);
+  hookVideo(video);
+  video.emit('timeupdate');
+  assert.deepEqual(events, [['prefetch', 0], ['display']]);
+  events.length = 0;
+  video.currentTime = 0.25;
+  video.emit('timeupdate');
+  assert.deepEqual(events, [['display']]);
+  events.length = 0;
+  video.currentTime = 0.5;
+  video.emit('timeupdate');
+  assert.deepEqual(events, [['prefetch', 0.5], ['display']]);
+  events.length = 0;
+  video.playbackRate = 2;
+  video.emit('ratechange');
+  assert.deepEqual(events, [['prefetch', 0.5]]);
+});

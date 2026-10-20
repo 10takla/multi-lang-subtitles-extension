@@ -8,6 +8,7 @@
   const SC = window.__SC;
 
   const inFlightRequests = new Map();
+  const prefetchDurations = new Map();
   let activityGeneration = 0;
   const translationsEnabled = () => SC.state?.subtitlesEnabled === true;
 
@@ -185,7 +186,6 @@
     return promise;
   };
 
-  // Prefetch translations for upcoming subtitle cues ahead of time (30-60s buffer)
   // Helper: get first element of sub-list as default source track
   const getSublistDefaultTrack = function() {
     const availTracks = SC.getAvailableVideoTracks ? SC.getAvailableVideoTracks() : [];
@@ -232,7 +232,9 @@
         : ((item.bufferChars !== undefined && item.bufferChars !== null) ? Number(item.bufferChars) : Math.min(1000, engineMax));
 
       // Strictly bounded by engine maximum
-      const maxChars = Math.max(1, Math.min(configuredLimit, engineMax));
+      const maxChars = Number.isFinite(configuredLimit)
+        ? Math.max(1, Math.min(configuredLimit, engineMax))
+        : Math.min(1000, engineMax);
 
       // Lookahead candidates (up to 30 minutes from current playback time)
       const upcomingCues = SC.getUpcomingCues(t, 1800, sourceTrack);
@@ -240,6 +242,10 @@
 
       const normSourceLang = SC.normalizeLangCode ? SC.normalizeLangCode(sourceLang) : sourceLang;
       const normTargetLang = SC.normalizeLangCode ? SC.normalizeLangCode(targetLang) : targetLang;
+      const timingKey = `${engine}_${normSourceLang}_${normTargetLang}`;
+      const playbackRate = Math.max(0.1, Math.abs(activeVideo?.playbackRate || 1));
+      // Keep at least ten wall-clock seconds in reserve, and adapt to slow requests.
+      const leadSeconds = Math.max(10, (prefetchDurations.get(timingKey) || 0) * 1.5 + 1);
 
       // Sort candidate cues by start time ascending
       const sortedCues = [...upcomingCues]
@@ -248,6 +254,7 @@
 
       // Pack whole cues into buffer up to maxChars
       const batch = [];
+      const batchKeys = new Set();
       let totalChars = 0;
 
       for (let i = 0; i < sortedCues.length; i++) {
@@ -256,9 +263,13 @@
         if (!sourceText) continue;
 
         const cacheKey = `${engine}_${normSourceLang}_${normTargetLang}_${sourceText}`;
-        if (SC.state.translationCache.has(cacheKey) || inFlightRequests.has(cacheKey)) {
+        if (SC.state.translationCache.has(cacheKey) || inFlightRequests.has(cacheKey) || batchKeys.has(cacheKey)) {
           continue; // Already translated or currently fetching, look ahead for more
         }
+
+        // Refill before the first unprepared cue is due, without translating the
+        // entire remaining video on each periodic check. Pending work is not ready.
+        if (batch.length === 0 && (cue.start - t) / playbackRate > leadSeconds) return;
 
         const textLen = sourceText.length;
         // Stop if adding the next whole cue would exceed character limit
@@ -267,6 +278,7 @@
         }
 
         batch.push({ cue, text: sourceText, key: cacheKey });
+        batchKeys.add(cacheKey);
         totalChars += textLen;
         if (totalChars >= maxChars) break;
       }
@@ -275,7 +287,12 @@
 
       // Dispatch translation for the packed batch
       for (let i = 0; i < batch.length; i++) {
-        SC.fetchTranslation(batch[i].text, normTargetLang, normSourceLang, engine);
+        const startedAt = Date.now();
+        SC.fetchTranslation(batch[i].text, normTargetLang, normSourceLang, engine).then(() => {
+          const duration = (Date.now() - startedAt) / 1000;
+          // Retain slow-request history so one fast response cannot shrink the reserve.
+          prefetchDurations.set(timingKey, Math.max(prefetchDurations.get(timingKey) || 0, duration));
+        });
       }
     });
   };

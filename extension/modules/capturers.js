@@ -486,8 +486,18 @@
     let lastMatchedCueText = null;
     let lastMatchedCueStart = -1;
 
+    video.addEventListener('ratechange', () => {
+      if (SC.prefetchUpcomingTranslations) SC.prefetchUpcomingTranslations(video.currentTime);
+    });
+
     video.addEventListener('timeupdate', () => {
       const t = video.currentTime;
+      // Check the reserve before displaying a new cue, at most twice per wall-clock second.
+      const prefetchInterval = Math.max(0.25, Math.abs(video.playbackRate || 1) * 0.5);
+      if (Math.abs(t - lastPrefetchTime) >= prefetchInterval) {
+        lastPrefetchTime = t;
+        if (SC.prefetchUpcomingTranslations) SC.prefetchUpcomingTranslations(t);
+      }
       let matchedText = null;
       let matchedStart = null;
 
@@ -550,13 +560,6 @@
         }
       }
 
-      // Prefetch upcoming translations periodically (every ~3.5 seconds)
-      if (Math.abs(t - lastPrefetchTime) >= 3.5) {
-        lastPrefetchTime = t;
-        if (SC.prefetchUpcomingTranslations) {
-          SC.prefetchUpcomingTranslations(t);
-        }
-      }
     });
 
     if (SC.videoResizeObserver) {

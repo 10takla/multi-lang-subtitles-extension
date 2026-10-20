@@ -7,7 +7,7 @@ const source = fs.readFileSync('extension/modules/translator.js', 'utf8');
 const flush = () => new Promise(resolve => setImmediate(resolve));
 const response = text => ({ ok: true, json: async () => [[[text]]] });
 
-function createPage({ enabled = false, runtime = false, fetchImpl, localFactory } = {}) {
+function createPage({ enabled = false, runtime = false, fetchImpl, localFactory, now = Date.now } = {}) {
   const calls = { fetch: [], messages: [], tracks: 0, upcoming: 0, ui: 0 };
   const item = { id: 'translation', mode: 'trans', targetLang: 'ru', sourceTrack: 'yt:en', engine: 'google', bufferChars: 1000 };
   const line = { id: 'current', text: 'Current line', trackTexts: {}, translations: {} };
@@ -28,7 +28,7 @@ function createPage({ enabled = false, runtime = false, fetchImpl, localFactory 
     sendMessage(message, callback) { calls.messages.push({ message, callback }); }
   } };
   vm.runInNewContext(source, {
-    window: page, chrome, console,
+    window: page, chrome, console, Date: { now },
     setTimeout(callback) { timers.push(callback); return timers.length; }, clearTimeout() {},
     fetch(url) {
       calls.fetch.push(url);
@@ -131,4 +131,85 @@ test('late responses from before disabling cannot overwrite the resumed current 
   await flush();
   assert.equal(line.translations.translation, 'New German translation');
   assert.equal(calls.ui, 1);
+});
+
+function prepareTimeline(page) {
+  const video = { currentTime: 0, playbackRate: 1 };
+  page.SC.getActiveVideo = () => video;
+  page.item.bufferChars = 4;
+  page.SC.getUpcomingCues = t => Array.from({ length: 12 }, (_, i) => ({
+    start: i * 10, end: i * 10 + 9, text: `B${i}`
+  })).filter(cue => cue.end >= t);
+  return video;
+}
+
+test('refills before the prepared buffer runs out, without fetching the whole video', async () => {
+  const page = createPage({ enabled: true });
+  const { SC, calls } = page;
+  const video = prepareTimeline(page);
+  SC.prefetchUpcomingTranslations();
+  await flush();
+  assert.equal(calls.fetch.length, 2);
+  video.currentTime = 9;
+  SC.prefetchUpcomingTranslations();
+  assert.equal(calls.fetch.length, 2);
+  video.currentTime = 10;
+  SC.prefetchUpcomingTranslations();
+  await flush();
+  assert.equal(calls.fetch.length, 4);
+  assert.equal(calls.ui, 0, 'background preparation must not update the visible line');
+  video.currentTime = 20;
+  const line = { text: 'B2', translations: {} };
+  SC.translateLine(line);
+  assert.equal(line.translations.translation, 'Translated line', 'next cue is ready synchronously');
+  assert.equal(calls.fetch.length, 4);
+});
+
+test('faster playback starts refilling earlier in media time', async () => {
+  const page = createPage({ enabled: true });
+  const video = prepareTimeline(page);
+  page.SC.prefetchUpcomingTranslations();
+  await flush();
+  page.SC.prefetchUpcomingTranslations();
+  assert.equal(page.calls.fetch.length, 2);
+  video.playbackRate = 2;
+  page.SC.prefetchUpcomingTranslations();
+  await flush();
+  assert.equal(page.calls.fetch.length, 4);
+});
+
+test('slow responses increase the reserve and pending cues are not requested twice', async () => {
+  let now = 0;
+  const page = createPage({ enabled: true, runtime: true, now: () => now });
+  const video = prepareTimeline(page);
+  page.SC.prefetchUpcomingTranslations();
+  page.SC.prefetchUpcomingTranslations();
+  assert.equal(page.calls.messages.length, 2);
+  now = 20000;
+  for (const { callback } of page.calls.messages.slice()) {
+    callback({ success: true, translated: 'Ready' });
+  }
+  await flush();
+  // The next cue is twenty seconds away: the initial reserve was ten,
+  // but a twenty-second response now requires at least thirty seconds.
+  page.SC.prefetchUpcomingTranslations();
+  assert.equal(page.calls.messages.length, 4);
+  page.SC.prefetchUpcomingTranslations();
+  assert.equal(page.calls.messages.length, 4);
+  video.currentTime = 100;
+  page.SC.prefetchUpcomingTranslations();
+  assert.equal(page.calls.messages[4].message.text, 'B10', 'seeking prioritizes the new position');
+  page.SC.state.subtitlesEnabled = false;
+  page.SC.prefetchUpcomingTranslations();
+  assert.equal(page.calls.messages.length, 5);
+});
+
+test('selector buffers and engine maxima bound each refill independently', async () => {
+  const page = createPage({ enabled: true });
+  prepareTimeline(page);
+  page.item.bufferChars = 100;
+  page.SC.getEngineMaxChars = () => 4;
+  page.SC.prefetchUpcomingTranslations();
+  await flush();
+  assert.equal(page.calls.fetch.length, 2);
 });

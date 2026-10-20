@@ -174,7 +174,7 @@
     handleCueChange();
 
     if (SC.prefetchUpcomingTranslations) {
-      SC.prefetchUpcomingTranslations(video.currentTime, 60);
+      SC.prefetchUpcomingTranslations(video.currentTime);
     }
   };
 

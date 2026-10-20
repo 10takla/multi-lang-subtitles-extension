@@ -102,7 +102,7 @@
         if (SC.broadcastFrameUpdate) SC.broadcastFrameUpdate();
         if (SC.prefetchUpcomingTranslations) {
           const vTime = (SC.getActiveVideo ? SC.getActiveVideo()?.currentTime : null) || 0;
-          SC.prefetchUpcomingTranslations(vTime, 60);
+          SC.prefetchUpcomingTranslations(vTime);
         }
       }
     } catch (_) {} finally {

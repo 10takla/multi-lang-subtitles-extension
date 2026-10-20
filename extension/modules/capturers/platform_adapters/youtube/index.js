@@ -344,10 +344,10 @@
             SC.renderAllLines();
           }
 
-          // Prefetch translations 30-60 seconds ahead
+          // Prepare translations using the selector's configured character buffer.
           if (SC.prefetchUpcomingTranslations) {
             const v = SC.getActiveVideo ? SC.getActiveVideo() : document.querySelector('video');
-            SC.prefetchUpcomingTranslations(v ? v.currentTime : 0, 60);
+            SC.prefetchUpcomingTranslations(v ? v.currentTime : 0);
           }
         }
       } catch (err) {
