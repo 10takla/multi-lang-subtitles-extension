@@ -95,30 +95,20 @@
 }
 
 .sc-vol-tag {
+  display: inline-flex !important;
+  align-self: stretch !important;
+  align-items: center !important;
+  justify-content: center !important;
   font-size: 10px !important;
-  font-weight: 700 !important;
-  padding: 0 !important;
+  font-weight: 500 !important;
+  padding: 0 4px !important;
   border-radius: 3px !important;
-  background: rgba(255, 255, 255, 0.15) !important;
-  color: #94a3b8 !important;
+  background: rgba(30, 30, 30, 0.55) !important;
+  color: rgba(255, 255, 255, 0.65) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
   white-space: nowrap !important;
   text-transform: uppercase !important;
   letter-spacing: normal !important;
-}
-
-.sc-vol-source .sc-vol-tag {
-  background: rgba(59, 130, 246, 0.25) !important;
-  color: #93c5fd !important;
-}
-
-.sc-vol-track .sc-vol-tag {
-  background: rgba(168, 85, 247, 0.25) !important;
-  color: #d8b4fe !important;
-}
-
-.sc-vol-trans .sc-vol-tag {
-  background: rgba(52, 211, 153, 0.25) !important;
-  color: #6ee7b7 !important;
 }
 
 .sc-vol-text {
