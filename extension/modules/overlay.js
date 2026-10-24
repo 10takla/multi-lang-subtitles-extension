@@ -30,6 +30,7 @@
     host.id = 'subtitles-capturer-overlay-host';
     const shadowRoot = host.attachShadow({ mode: 'open' });
     const stylesheetLoads = [];
+    if (SC.widgetStylesPromise) stylesheetLoads.push(SC.widgetStylesPromise);
     SC.overlayStylesReady = false;
     for (const style of panelShadow.querySelectorAll('link[rel="stylesheet"], style')) {
       const clone = style.cloneNode(true);
@@ -177,6 +178,13 @@
       linesContainer.style.gap = lineGap;
       linesContainer.style.setProperty('text-align', textAlign, 'important');
       linesContainer.style.alignItems = textAlign === 'center' ? 'center' : (textAlign === 'right' ? 'flex-end' : 'flex-start');
+      let tagSpace = 0;
+      for (const tag of linesContainer.querySelectorAll('.sc-vol-tag')) {
+        const width = tag.getBoundingClientRect().width;
+        tag.style.setProperty('--sc-tag-width', `${width}px`);
+        tagSpace = Math.max(tagSpace, width + 8);
+      }
+      linesContainer.style.setProperty('--sc-tag-space', `${tagSpace}px`);
     }
 
     if (subListBg.enabled) {
@@ -351,8 +359,8 @@
         const spinnerHTML = SC.getLoadingSpinnerHtml ? SC.getLoadingSpinnerHtml() : '<span class="sc-vol-loading"><span class="sc-loading-spinner"></span></span>';
         entries.push(`
           <div class="sc-vol-line sc-vol-track${isEmpty ? ' sc-vol-empty' : ''}" data-selector-id="${SC.escapeHtml(item.id)}" style="${lineAlignStyle}">
-            ${tagHTML}
-            <span class="sc-vol-text${!trackText && isTrackLoading ? ' sc-vol-pending' : ''}" ${textStyleAttr}>${renderSlotText(item, trackText, isTrackLoading, spinnerHTML)}</span>
+            <div class="sc-vol-content">${tagHTML}
+            <span class="sc-vol-text${!trackText && isTrackLoading ? ' sc-vol-pending' : ''}" ${textStyleAttr}>${renderSlotText(item, trackText, isTrackLoading, spinnerHTML)}</span></div>
           </div>
         `);
       } else {
@@ -422,8 +430,8 @@
         const spinnerHTML = SC.getLoadingSpinnerHtml ? SC.getLoadingSpinnerHtml() : '<span class="sc-vol-loading"><span class="sc-loading-spinner"></span></span>';
         entries.push(`
           <div class="sc-vol-line sc-vol-trans${isEmpty ? ' sc-vol-empty' : ''}" data-selector-id="${SC.escapeHtml(item.id)}" style="${lineAlignStyle}">
-            ${tagHTML}
-            <span class="sc-vol-text${transText === null ? ' sc-vol-pending' : ''}" ${textStyleAttr}>${renderSlotText(item, transText, transText === null, spinnerHTML)}</span>
+            <div class="sc-vol-content">${tagHTML}
+            <span class="sc-vol-text${transText === null ? ' sc-vol-pending' : ''}" ${textStyleAttr}>${renderSlotText(item, transText, transText === null, spinnerHTML)}</span></div>
           </div>
         `);
       }

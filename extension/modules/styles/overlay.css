@@ -57,31 +57,32 @@
   max-width: 100% !important;
   margin: 0 auto !important;
   text-align: left !important;
+  box-sizing: border-box !important;
 }
 
-/* Alignment along boundary between tag and subtitle (ai_instrs/Описание расширения.md:34) */
+/* Reserve tag space while aligning each subtitle by its text alone. */
 .sc-video-overlay-lines.sc-with-tags {
-  display: grid !important;
-  grid-template-columns: max-content 1fr !important;
-  row-gap: var(--sc-overlay-gap, 3px) !important;
-  column-gap: 8px !important;
+  padding-left: var(--sc-tag-space, 0px) !important;
+}
+
+.sc-vol-content {
+  display: flex !important;
   align-items: baseline !important;
   width: fit-content !important;
-  margin: 0 auto !important;
-}
-
-.sc-video-overlay-lines.sc-with-tags .sc-vol-line {
-  display: contents !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
 }
 
 .sc-video-overlay-lines.sc-with-tags .sc-vol-tag {
-  justify-self: end !important;
+  flex: none !important;
+  margin-left: calc(-1 * var(--sc-tag-width, 0px) - 8px) !important;
+  margin-right: 8px !important;
   text-align: right !important;
 }
 
-.sc-video-overlay-lines.sc-with-tags .sc-vol-text {
-  justify-self: start !important;
-  text-align: left !important;
+.sc-vol-text {
+  box-sizing: border-box;
+  min-width: 0 !important;
 }
 
 .sc-vol-line {

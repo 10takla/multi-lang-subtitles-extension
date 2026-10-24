@@ -63,6 +63,7 @@
   let widgetPositionSnapshot = null;
   SC.updateWidgetPosition = function () {
     if (!SC.widgetEl || !SC.state.widgetVisible) return;
+    if (SC.widgetStylesReady === false) return;
     const video = SC.getLocalVideo ? SC.getLocalVideo() : document.querySelector('video');
     if (!video || !document.contains(video)) {
       SC.widgetEl.classList.add('sc-hidden');
@@ -172,13 +173,37 @@
     SC.hostEl = host;
     SC.shadowRoot = shadow;
 
-    // Load stylesheet into Shadow DOM
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = (typeof chrome !== 'undefined' && chrome.runtime?.getURL)
+    // Inline styles so moving the host into a player cannot reload a <link>
+    // and briefly expose the panel without its stylesheet.
+    SC.widgetStylesReady = false;
+    const stylesheetUrl = (typeof chrome !== 'undefined' && chrome.runtime?.getURL)
       ? chrome.runtime.getURL('content.css')
       : ((SC.extensionBaseUrl || '') + 'content.css');
-    shadow.appendChild(link);
+    const loadStyles = async url => {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`Stylesheet request failed: ${response.status}`);
+      const css = await response.text();
+      const imports = [...css.matchAll(/@import\s+url\(\s*['"]?([^'"\s)]+)['"]?\s*\)\s*;/g)];
+      const imported = await Promise.all(imports.map(match => loadStyles(new URL(match[1], url).href)));
+      let index = 0;
+      return css.replace(/@import\s+url\(\s*['"]?([^'"\s)]+)['"]?\s*\)\s*;/g, () => imported[index++]);
+    };
+    const panelStyles = document.createElement('style');
+    shadow.appendChild(panelStyles);
+    SC.widgetStylesPromise = loadStyles(new URL(stylesheetUrl, document.baseURI).href).then(css => {
+      panelStyles.textContent = css;
+      SC.widgetStylesReady = true;
+      SC.updateWidgetPosition();
+      SC.widgetEl?.style.removeProperty('visibility');
+      // Overlay and badges clone this style node during initialization.
+      for (const root of [SC.overlayShadowRoot, ...Array.from(SC.videoIcons?.values() || [], icon => icon.getRootNode())]) {
+        const copy = root?.querySelector('style[data-sc-panel-styles]');
+        if (copy) copy.textContent = css;
+      }
+      if (SC.updateVideoOverlayContent) SC.updateVideoOverlayContent();
+    });
+    SC.widgetStylesPromise.catch(error => console.error('[SC] Control panel stylesheet failed to load', error));
+    panelStyles.dataset.scPanelStyles = '';
 
     // Fallback base styles for badge icon and container
     const baseStyle = document.createElement('style');
@@ -233,6 +258,7 @@
     // Create Widget
     const widget = document.createElement('div');
     widget.className = 'sc-widget sc-hidden';
+    widget.style.setProperty('visibility', 'hidden', 'important');
     widget.id = 'sc-widget';
     widget.innerHTML = `
       <div class="sc-header" id="sc-header">
