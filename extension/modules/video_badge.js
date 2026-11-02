@@ -29,6 +29,7 @@
       data.inactivityTimer = null;
     }
     btn.classList.remove('sc-autohide');
+    if (data?.toggleBtn) data.toggleBtn.classList.remove('sc-autohide');
   };
 
   // Smoothly hide icon with 1s fade-out (ai_instrs/Описание расширения.md:43)
@@ -40,9 +41,11 @@
     }
     if (SC.isIconForcedVisible(video)) {
       btn.classList.remove('sc-autohide');
+      if (data?.toggleBtn) data.toggleBtn.classList.remove('sc-autohide');
       return;
     }
     btn.classList.add('sc-autohide');
+    if (data?.toggleBtn) data.toggleBtn.classList.add('sc-autohide');
   };
 
   // Schedule smooth fade-out after 2-3 seconds of cursor inactivity over video (ai_instrs/Описание расширения.md:43)
@@ -55,6 +58,7 @@
     }
     if (SC.isIconForcedVisible(video)) {
       btn.classList.remove('sc-autohide');
+      if (data.toggleBtn) data.toggleBtn.classList.remove('sc-autohide');
       return;
     }
     SC.showVideoIcon(video, btn);
@@ -62,17 +66,20 @@
       data.inactivityTimer = null;
       if (!SC.isIconForcedVisible(video)) {
         btn.classList.add('sc-autohide');
+        if (data.toggleBtn) data.toggleBtn.classList.add('sc-autohide');
       }
     }, 2500); // 2.5s (2–3 секунды неактивности курсора над видео)
   };
 
-  // Test whether client coordinates are inside video detect window or over the icon button
+  // Test whether client coordinates are inside video detect window or over either icon button
   SC.isCursorInsideVideo = function (video, btn, clientX, clientY) {
     if (typeof clientX !== 'number' || typeof clientY !== 'number' || clientX < 0 || clientY < 0) {
       return false;
     }
-    if (btn) {
-      const bRect = btn.getBoundingClientRect();
+    const data = SC.videoIconData?.get(video);
+    for (const candidate of [btn, data?.toggleBtn]) {
+      if (!candidate) continue;
+      const bRect = candidate.getBoundingClientRect();
       if (clientX >= bRect.left && clientX <= bRect.right && clientY >= bRect.top && clientY <= bRect.bottom) {
         return true;
       }
@@ -172,6 +179,19 @@
         }
       }
     }
+    SC.updateVideoBadgeToggleUI();
+  };
+
+  // Update visual state (on/off) of the on-video enable/disable toggle buttons
+  SC.updateVideoBadgeToggleUI = function () {
+    if (!SC.videoIconData || SC.videoIconData.size === 0) return;
+    const isEnabled = SC.state.subtitlesEnabled !== false;
+    for (const data of SC.videoIconData.values()) {
+      const toggleBtn = data.toggleBtn;
+      if (!toggleBtn) continue;
+      toggleBtn.classList.toggle('sc-on', isEnabled);
+      toggleBtn.title = isEnabled ? 'Субтитры: Вкл (нажмите, чтобы выключить)' : 'Субтитры: Выкл (нажмите, чтобы включить)';
+    }
   };
 
   // Register video as having detected subtitles and create on-video launcher icon with autohide logic
@@ -181,7 +201,7 @@
     if (SC.videoIcons.has(video)) return;
 
     const iconBtn = document.createElement('button');
-    iconBtn.className = 'sc-video-badge-btn';
+    iconBtn.className = 'sc-video-badge-btn sc-video-panel-btn';
     iconBtn.title = 'Панель управления субтитрами';
     iconBtn.innerHTML = `
       <svg viewBox="0 0 24 24">
@@ -200,12 +220,28 @@
       }
     });
 
+    // Separate on/off button: enables or disables subtitles display without opening the panel
+    const toggleBtn = document.createElement('button');
+    toggleBtn.className = 'sc-video-badge-btn sc-video-toggle-btn';
+    toggleBtn.innerHTML = `
+      <svg viewBox="0 0 24 24">
+        <path d="M12 4C7 4 2.73 7.11 1 11.5 2.73 15.89 7 19 12 19s9.27-3.11 11-7.5C21.27 7.11 17 4 12 4zm0 12.5a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>
+      </svg>
+    `;
+    toggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (SC.setSubtitlesEnabled) {
+        SC.setSubtitlesEnabled(SC.state.subtitlesEnabled === false);
+      }
+    });
+
     const iconHost = document.createElement('div');
     iconHost.className = 'sc-video-layer';
     const iconShadow = iconHost.attachShadow({ mode: 'open' });
     for (const style of SC.shadowRoot.querySelectorAll('link[rel="stylesheet"], style')) {
       iconShadow.appendChild(style.cloneNode(true));
     }
+    iconShadow.appendChild(toggleBtn);
     iconShadow.appendChild(iconBtn);
     SC.syncVideoLayer(iconHost, video);
     SC.videoIcons.set(video, iconBtn);
@@ -265,9 +301,15 @@
     iconBtn.addEventListener('pointerleave', onDirectMouseLeave, { passive: true });
     iconBtn.addEventListener('pointerdown', onDirectMouseMove, { passive: true });
 
+    toggleBtn.addEventListener('pointermove', onDirectMouseMove, { passive: true });
+    toggleBtn.addEventListener('pointerenter', onDirectMouseMove, { passive: true });
+    toggleBtn.addEventListener('pointerleave', onDirectMouseLeave, { passive: true });
+    toggleBtn.addEventListener('pointerdown', onDirectMouseMove, { passive: true });
+
     const iconData = {
       video,
       btn: iconBtn,
+      toggleBtn,
       inactivityTimer: null,
       isHovered: false,
       cleanup: () => {
@@ -287,6 +329,10 @@
         iconBtn.removeEventListener('pointerenter', onDirectMouseMove);
         iconBtn.removeEventListener('pointerleave', onDirectMouseLeave);
         iconBtn.removeEventListener('pointerdown', onDirectMouseMove);
+        toggleBtn.removeEventListener('pointermove', onDirectMouseMove);
+        toggleBtn.removeEventListener('pointerenter', onDirectMouseMove);
+        toggleBtn.removeEventListener('pointerleave', onDirectMouseLeave);
+        toggleBtn.removeEventListener('pointerdown', onDirectMouseMove);
       }
     };
 
@@ -337,8 +383,9 @@
     if (!SC.videoIcons || SC.videoIcons.size === 0) return;
     for (const [video, btn] of SC.videoIcons.entries()) {
       const doc = video.ownerDocument || document;
+      const data = SC.videoIconData?.get(video);
+      const toggleBtn = data?.toggleBtn;
       if (!doc.contains(video)) {
-        const data = SC.videoIconData?.get(video);
         if (data) {
           data.cleanup();
           SC.videoIconData.delete(video);
@@ -351,6 +398,7 @@
       const rect = SC.getVideoBoundingClientRect ? SC.getVideoBoundingClientRect(video) : video.getBoundingClientRect();
       if (rect.width < 50 || rect.height < 50 || rect.bottom <= 0 || rect.top >= window.innerHeight || rect.right <= 0 || rect.left >= window.innerWidth) {
         btn.style.setProperty('display', 'none', 'important');
+        if (toggleBtn) toggleBtn.style.setProperty('display', 'none', 'important');
         continue;
       }
 
@@ -358,7 +406,15 @@
       btn.style.setProperty('position', 'absolute', 'important');
       btn.style.setProperty('display', 'flex', 'important');
       btn.style.top = '10px';
-      btn.style.left = `${rect.width - 42}px`;
+      btn.style.left = `${rect.width - 32}px`;
+
+      if (toggleBtn) {
+        // Square button, flush against the panel button (no gap)
+        toggleBtn.style.setProperty('position', 'absolute', 'important');
+        toggleBtn.style.setProperty('display', 'flex', 'important');
+        toggleBtn.style.top = '10px';
+        toggleBtn.style.left = `${rect.width - 64}px`;
+      }
     }
   };
 })();

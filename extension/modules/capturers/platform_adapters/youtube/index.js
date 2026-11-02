@@ -14,7 +14,7 @@
 
   const runtime = globalThis.browser?.runtime || globalThis.chrome?.runtime;
   const ytBridgeUrl = runtime?.getURL
-    ? runtime.getURL('modules/capturers/platform_adapters/youtube/bridge.js')
+    ? new URL(runtime.getURL('modules/capturers/platform_adapters/youtube/bridge.js'), location.href).href
     : new URL('bridge.js', document.currentScript.src).href;
   let ytBridgeInjected = false;
   let ytGeneration = 0;

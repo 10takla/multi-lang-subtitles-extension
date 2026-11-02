@@ -120,9 +120,9 @@
       targetLeft = vRect.left + SC.state.widgetVideoRelX;
       targetTop = vRect.top + SC.state.widgetVideoRelY;
     } else {
-      // Default position inside video detect window: near top-right
-      targetLeft = vRect.right - elW - 12;
-      targetTop = vRect.top + 12;
+      // Default position inside video detect window: flush below the on-video badge buttons, aligned to their right edge (ai_instrs/Описание расширения.md:8)
+      targetLeft = vRect.right - elW - 10;
+      targetTop = vRect.top + 42;
     }
 
     targetLeft = Math.max(minX, Math.min(maxX, targetLeft));
@@ -213,9 +213,9 @@
       .sc-hidden { display: none !important; }
       .sc-video-badge-btn {
         position: fixed !important;
-        width: 32px !important;
+        width: 22px !important;
         height: 32px !important;
-        border-radius: 8px !important;
+        border-radius: 7px !important;
         background: rgba(18, 20, 26, 0.88) !important;
         backdrop-filter: blur(8px);
         -webkit-backdrop-filter: blur(8px);
@@ -237,9 +237,12 @@
         pointer-events: none !important;
         transition: opacity 1s ease, transform 0.15s ease, background 0.15s ease, border-color 0.15s ease !important;
       }
-      .sc-video-badge-btn svg { width: 18px !important; height: 18px !important; fill: currentColor !important; pointer-events: none !important; }
+      .sc-video-badge-btn svg { width: 16px !important; height: 16px !important; fill: currentColor !important; pointer-events: none !important; }
       .sc-video-badge-btn:hover { background: rgba(24, 119, 242, 0.95) !important; }
       .sc-video-badge-btn.sc-active { background: rgba(24, 119, 242, 0.95) !important; border-color: #60a5fa !important; color: #ffffff !important; }
+      .sc-video-toggle-btn { width: 32px !important; border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important; }
+      .sc-video-panel-btn { border-top-left-radius: 0 !important; border-bottom-left-radius: 0 !important; border-left: none !important; }
+      .sc-video-toggle-btn.sc-on { background: rgba(34, 197, 94, 0.9) !important; border-color: #4ade80 !important; color: #ffffff !important; }
       .sc-subtitles-toggle-wrap { display: inline-flex; align-items: center; justify-content: center; margin-right: 4px; padding: 2px 4px; background: rgba(255, 255, 255, 0.07); border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.12); cursor: pointer; user-select: none; }
       .sc-switch { position: relative; display: inline-block; width: 30px; height: 16px; cursor: pointer; margin: 0; }
       .sc-switch input { opacity: 0; width: 100%; height: 100%; top: 0; left: 0; position: absolute; margin: 0; cursor: pointer; z-index: 2; }
@@ -270,12 +273,6 @@
           <button type="button" class="sc-btn-icon" id="sc-btn-test-subtitles" title="Тестовый вид субтитров" aria-label="Тестовый вид субтитров" aria-pressed="false">Т</button>
         </div>
         <div class="sc-header-actions">
-          <div class="sc-subtitles-toggle-wrap sc-disabled" id="sc-toggle-subtitles-wrap" title="Субтитры: Выкл">
-            <label class="sc-switch">
-              <input type="checkbox" id="sc-toggle-subtitles">
-              <span class="sc-switch-slider"></span>
-            </label>
-          </div>
           <div class="sc-preset-wrap" title="Глобальные пресеты">
             <select class="sc-preset-select" id="sc-preset-select" title="Выбор пресета"></select>
             <input type="text" class="sc-preset-select" id="sc-preset-name" aria-label="Название пресета" hidden style="display: none">
@@ -559,44 +556,23 @@
 
     SC.syncPositionSliders();
 
-    // Master subtitles toggle (enable / disable subtitles display)
-    const toggleSubtitles = shadow.getElementById('sc-toggle-subtitles');
-    const toggleWrap = shadow.getElementById('sc-toggle-subtitles-wrap');
-    const toggleLabel = shadow.getElementById('sc-toggle-subtitles-label');
+    // Master subtitles toggle (enable / disable subtitles display) — UI lives on the on-video badge button now
     const lockDragBtn = shadow.getElementById('sc-btn-lock-drag');
     const headerEl = shadow.getElementById('sc-header');
 
-    const updateToggleUI = () => {
-      if (!toggleSubtitles) return;
-      const isEnabled = SC.state.subtitlesEnabled !== false;
-      toggleSubtitles.checked = isEnabled;
-      if (toggleLabel) toggleLabel.textContent = isEnabled ? 'Вкл' : 'Выкл';
-      if (toggleWrap) {
-        toggleWrap.title = isEnabled ? 'Субтитры: Вкл' : 'Субтитры: Выкл';
-        toggleWrap.classList.toggle('sc-disabled', !isEnabled);
+    // Shared toggle logic reused by the on-video badge enable/disable button
+    SC.setSubtitlesEnabled = function (enabled) {
+      SC.state.subtitlesEnabled = Boolean(enabled);
+      if (SC.syncTranslationActivity) SC.syncTranslationActivity();
+      if (SC.updateVideoBadgeToggleUI) SC.updateVideoBadgeToggleUI();
+      showStatus(SC.state.subtitlesEnabled ? 'Субтитры включены' : 'Субтитры выключены');
+      if (SC.state.subtitlesEnabled) {
+        if (SC.updateVideoOverlayContent) SC.updateVideoOverlayContent();
+      } else {
+        if (SC.overlayEl) SC.overlayEl.classList.add('sc-hidden');
       }
+      if (SC.autoSaveSiteSettings) SC.autoSaveSiteSettings();
     };
-    if (toggleSubtitles) {
-      updateToggleUI();
-
-      toggleSubtitles.addEventListener('change', () => {
-        SC.state.subtitlesEnabled = toggleSubtitles.checked;
-        if (SC.syncTranslationActivity) SC.syncTranslationActivity();
-        updateToggleUI();
-        showStatus(SC.state.subtitlesEnabled ? 'Субтитры включены' : 'Субтитры выключены');
-        if (SC.state.subtitlesEnabled) {
-          if (SC.updateVideoOverlayContent) SC.updateVideoOverlayContent();
-        } else {
-          if (SC.overlayEl) SC.overlayEl.classList.add('sc-hidden');
-        }
-        if (SC.autoSaveSiteSettings) SC.autoSaveSiteSettings();
-      });
-
-      if (toggleWrap) {
-        toggleWrap.addEventListener('pointerdown', (e) => e.stopPropagation());
-        toggleWrap.addEventListener('mousedown', (e) => e.stopPropagation());
-      }
-    }
 
     // Move-lock toggle button (ai_instrs/Описание расширения.md:11)
     const updateLockUI = () => {
@@ -626,7 +602,7 @@
     }
 
     SC.syncSettingsControls = function () {
-      updateToggleUI();
+      if (SC.updateVideoBadgeToggleUI) SC.updateVideoBadgeToggleUI();
       if (langTagsBtn) {
         const enabled = Boolean(SC.state.showLanguageTags);
         langTagsBtn.classList.toggle('active', enabled);

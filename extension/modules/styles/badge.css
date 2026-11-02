@@ -2,9 +2,9 @@
 
 .sc-video-badge-btn {
   position: fixed !important;
-  width: 32px !important;
+  width: 22px !important;
   height: 32px !important;
-  border-radius: 8px !important;
+  border-radius: 7px !important;
   background: var(--sc-bg-badge, rgba(18, 20, 26, 0.88)) !important;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -44,8 +44,27 @@
 }
 
 .sc-video-badge-btn svg {
-  width: 18px !important;
-  height: 18px !important;
+  width: 16px !important;
+  height: 16px !important;
   fill: currentColor !important;
   pointer-events: none !important;
+}
+
+/* Toggle (вкл/выкл) is a square button — same height, width equal to height. Buttons sit flush, so round only the outer corners. */
+.sc-video-toggle-btn {
+  width: 32px !important;
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+
+.sc-video-panel-btn {
+  border-top-left-radius: 0 !important;
+  border-bottom-left-radius: 0 !important;
+  border-left: none !important;
+}
+
+.sc-video-toggle-btn.sc-on {
+  background: rgba(34, 197, 94, 0.9) !important;
+  border-color: #4ade80 !important;
+  color: #ffffff !important;
 }
