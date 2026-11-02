@@ -242,7 +242,7 @@
       .sc-video-badge-btn.sc-active { background: rgba(24, 119, 242, 0.95) !important; border-color: #60a5fa !important; color: #ffffff !important; }
       .sc-video-toggle-btn { width: 32px !important; border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important; }
       .sc-video-panel-btn { border-top-left-radius: 0 !important; border-bottom-left-radius: 0 !important; border-left: none !important; }
-      .sc-video-toggle-btn.sc-on { background: rgba(34, 197, 94, 0.9) !important; border-color: #4ade80 !important; color: #ffffff !important; }
+      .sc-video-toggle-btn.sc-on { background: rgba(24, 119, 242, 0.95) !important; border-color: #60a5fa !important; box-shadow: 0 0 12px rgba(96, 165, 250, 0.6) !important; color: #ffffff !important; }
       .sc-subtitles-toggle-wrap { display: inline-flex; align-items: center; justify-content: center; margin-right: 4px; padding: 2px 4px; background: rgba(255, 255, 255, 0.07); border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.12); cursor: pointer; user-select: none; }
       .sc-switch { position: relative; display: inline-block; width: 30px; height: 16px; cursor: pointer; margin: 0; }
       .sc-switch input { opacity: 0; width: 100%; height: 100%; top: 0; left: 0; position: absolute; margin: 0; cursor: pointer; z-index: 2; }
