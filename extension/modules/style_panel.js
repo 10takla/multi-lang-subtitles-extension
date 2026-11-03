@@ -73,6 +73,10 @@
     if (panel._sliderValueObserver) panel._sliderValueObserver.disconnect();
     const syncs = [];
     panel.querySelectorAll('input[type="range"]').forEach(range => {
+      // Keep drag events from leaking through to the underlying page (e.g. a video timeline reacting to a slider drag)
+      ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'mousemove', 'mouseup', 'touchstart', 'touchmove', 'click']
+        .forEach(type => range.addEventListener(type, event => event.stopPropagation()));
+
       const field = range.closest('.sc-style-field');
       const valueLabel = field?.querySelector('.sc-style-val');
       if (!valueLabel) return;
